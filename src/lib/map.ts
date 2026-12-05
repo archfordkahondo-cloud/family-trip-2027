@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import { travelsWithParents } from './convoy';
-import type { DayTrip, Stop } from './types';
+import type { Leg } from './outings';
+import type { Stop } from './types';
 import { RIG_HEIGHT, rigSvg, rigWidth, type Rig } from './vehicles';
 
 /**
@@ -43,6 +44,21 @@ function pinHtml(s: Stop, opts: { selected: boolean; current: boolean; dim: bool
   ].join(' ');
   const star = s.mustSee ? '<span class="pin-star" aria-hidden="true">★</span>' : '';
   return `<span class="${cls}">${s.isHome ? '⌂' : s.index}${star}</span>`;
+}
+
+export type OutingState = 'ready' | 'playing' | 'done';
+
+export interface OutingScene {
+  base: Stop;
+  legs: Leg[];
+  /** Cars going on the outing, lead first (our D-Max, then the MU-X when Lauren's parents come). */
+  cars: Rig[];
+  /** Cars staying at camp. */
+  campCars: Rig[];
+  /** Caravans parked at the base. */
+  vans: number;
+  /** Towing rigs to show once the last outing from this base is done; null otherwise. */
+  hitch: Rig[] | null;
 }
 
 export interface TripMapOptions {
@@ -363,48 +379,156 @@ export class TripMap {
     this.anim = requestAnimationFrame(step);
   }
 
-  private tripFlag(trip: DayTrip) {
-    const name = trip.name.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-    L.marker([trip.lat!, trip.lng!], {
+  private tripFlag(name: string, lat: number, lng: number) {
+    const safe = name.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    L.marker([lat, lng], {
       interactive: false,
       keyboard: false,
-      icon: L.divIcon({ className: 'trip-flag-wrap', html: `<span class="trip-flag"><span aria-hidden="true">⚑</span> ${name}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      icon: L.divIcon({ className: 'trip-flag-wrap', html: `<span class="trip-flag"><span aria-hidden="true">⚑</span> ${safe}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
     }).addTo(this.tripLayer);
   }
 
-  /** Cars only: out to each day-trip place and back, leaving the caravans parked. */
-  private runDayTrips(stop: Stop, withParents: boolean, rigs: Rig[], from: L.LatLng | null, animate: boolean) {
-    const trips = stop.dayTrips.filter((t) => t.lat != null && t.lng != null);
-    if (!trips.length) return;
-    const here = L.latLng(stop.lat!, stop.lng!);
-    const loop = [here, ...trips.map((t) => L.latLng(t.lat!, t.lng!)), here];
-    trips.forEach((t) => this.tripFlag(t));
-    const tripLine = L.polyline([], { color: '#5f6d32', weight: 3, dashArray: '2 7', lineCap: 'round', interactive: false }).addTo(this.tripLayer);
-    const cars: Rig[] = withParents ? ['ute', 'suv'] : ['ute'];
-    if (!animate) {
-      tripLine.setLatLngs(loop);
-      this.park(rigs, here, from);
-      return;
+  // ---------- Presentation: day trips ----------
+
+  private outing: { scene: OutingScene; onState: (s: OutingState) => void } | null = null;
+
+  /** Index of a stop in the route (home first), for drawing the route up to it. */
+  private routeIndex(id: string): number {
+    const path = this.pathStops();
+    const i = path.findIndex((s, k) => k > 0 && s.id === id);
+    return i >= 0 ? i : path.findIndex((s) => s.id === id);
+  }
+
+  private legPath(leg: Leg): L.LatLng[] {
+    return (leg.route ? leg.route.coords : [leg.from, leg.to]).map(([la, ln]) => L.latLng(la, ln));
+  }
+
+  private legLine(leg: Leg) {
+    const style: L.PolylineOptions =
+      leg.mode === 'ferry'
+        ? { color: '#1f6f99', weight: 3, dashArray: '10 7', opacity: 0.9 }
+        : { color: '#5f6d32', weight: 3.5, dashArray: '1 7', lineCap: 'round', opacity: leg.route ? 0.95 : 0.75 };
+    return L.polyline([], { ...style, interactive: false, className: `outing-line outing-${leg.mode}${leg.route ? ' outing-road' : ' outing-illustrative'}` }).addTo(this.tripLayer);
+  }
+
+  /** Caravans (and any car staying behind) parked at the base, side by side below the marker. */
+  private drawCamp(scene: OutingScene): L.LayerGroup {
+    const s = this.vehicleScale();
+    const p = this.map.latLngToLayerPoint([scene.base.lat!, scene.base.lng!]);
+    const step = Math.round(RIG_HEIGHT * s * 0.85);
+    const camp = L.layerGroup().addTo(this.tripLayer);
+    const vanW = rigWidth('van', s);
+    for (let k = 0; k < scene.vans; k++) {
+      const at = this.map.layerPointToLatLng(L.point(p.x - 10 * s, p.y + step * (k + 1)));
+      L.marker(at, { pane: 'vehicles', interactive: false, keyboard: false, icon: this.rigIcon('van', false) }).addTo(camp);
     }
-    this.later(() => {
-      // Caravans stay at camp while the cars go.
-      // Park the vans side by side at camp, so the cars drive out past them.
-      const p = this.map.latLngToLayerPoint(here);
-      const flip = !!from && this.map.latLngToLayerPoint(from).x > p.x;
-      const step = Math.round(RIG_HEIGHT * this.vehicleScale() * 0.8);
-      const vans = rigs.map((_, k) =>
-        this.addRig('van', this.map.layerPointToLatLng(L.point(p.x + (flip ? 1 : -1) * 18, p.y + k * step)), flip).marker,
-      );
-      const vanLayer = L.layerGroup(vans);
-      this.vehicleLayer.clearLayers();
-      vanLayer.addTo(this.tripLayer);
-      this.drive(loop, cars, { line: tripLine, pxPerSec: 150, maxMs: 5000 }, () => {
-        this.later(() => {
-          this.tripLayer.removeLayer(vanLayer);
-          this.park(rigs, here, from);
-        }, 500);
-      });
-    }, 700);
+    scene.campCars.forEach((car) => {
+      const row = car === 'suv' ? 2 : 1;
+      const at = this.map.layerPointToLatLng(L.point(p.x - 10 * s + vanW / 2 + rigWidth(car, s) / 2 + 6, p.y + step * row));
+      L.marker(at, { pane: 'vehicles', interactive: false, keyboard: false, icon: this.rigIcon(car, false) }).addTo(camp);
+    });
+    return camp;
+  }
+
+  private outingFlagsAndFrame(scene: OutingScene, padding: L.PointExpression) {
+    const b = L.latLngBounds([[scene.base.lat!, scene.base.lng!]]);
+    for (const leg of scene.legs) for (const pt of this.legPath(leg)) b.extend(pt);
+    this.frame(b.pad(0.2), padding, 10);
+  }
+
+  /**
+   * Presentation: a day trip from an overnight base. The route so far is drawn up
+   * to the base; the caravans stay parked there while the participating cars drive
+   * out (or a ferry crosses), pause at each place and come back.
+   */
+  showOuting(scene: OutingScene, opts: { padding?: L.PointExpression; autoplay?: boolean }, onState: (s: OutingState) => void) {
+    this.clearScene();
+    this.outing = { scene, onState };
+    const pts = this.pathLatLngs();
+    const at = this.routeIndex(scene.base.id);
+    this.setFocus(this.pathStops().slice(0, at + 1).map((s) => s.id), scene.base.id);
+    this.routeBase.setLatLngs(pts);
+    this.route.setLatLngs(pts.slice(0, at + 1));
+    onState('ready');
+    this.afterMove(() => (opts.autoplay && !prefersReducedMotion() ? this.playOuting() : this.outingStill('ready')));
+    this.outingFlagsAndFrame(scene, opts.padding ?? [40, 40]);
+  }
+
+  /** The whole outing drawn at once, cars at the base ('ready') or back and hitched up ('done'). */
+  private outingStill(state: OutingState) {
+    const o = this.outing;
+    if (!o) return;
+    this.clearScene();
+    const { scene } = o;
+    const base = L.latLng(scene.base.lat!, scene.base.lng!);
+    for (const leg of scene.legs) this.legLine(leg).setLatLngs(this.legPath(leg));
+    this.drawFlags(scene);
+    if (state === 'done' && scene.hitch) this.park(scene.hitch, base, null);
+    else {
+      this.drawCamp(scene);
+      this.park(scene.cars, base, null);
+    }
+    o.onState(state);
+  }
+
+  private drawFlags(scene: OutingScene) {
+    const seen = new Set<string>();
+    for (const leg of scene.legs) {
+      if (leg.direction !== 'out' || seen.has(leg.toName)) continue;
+      seen.add(leg.toName);
+      this.tripFlag(leg.toName, leg.to[0], leg.to[1]);
+    }
+  }
+
+  /** Play (or replay) the current outing from the start. */
+  playOuting() {
+    const o = this.outing;
+    if (!o) return;
+    this.clearScene();
+    const { scene } = o;
+    const base = L.latLng(scene.base.lat!, scene.base.lng!);
+    this.drawFlags(scene);
+    let camp: L.LayerGroup | null = this.drawCamp(scene);
+    this.park(scene.cars, base, null);
+    o.onState('playing');
+    let waiting: L.LayerGroup | null = null; // cars parked while a ferry runs
+    const finish = () => {
+      if (waiting) this.tripLayer.removeLayer(waiting);
+      waiting = null;
+      this.park(scene.cars, base, null);
+      if (!scene.hitch) {
+        o.onState('done');
+        return;
+      }
+      // Reconnect the caravans for the next towing leg.
+      this.later(() => {
+        if (camp) this.tripLayer.removeLayer(camp);
+        camp = null;
+        this.park(scene.hitch!, base, null);
+        o.onState('done');
+      }, 1300);
+    };
+    const runLeg = (i: number) => {
+      if (i >= scene.legs.length) return finish();
+      const leg = scene.legs[i];
+      const path = this.legPath(leg);
+      const line = this.legLine(leg);
+      const pause = leg.direction === 'out' ? 1100 : 400;
+      const next = () => this.later(() => runLeg(i + 1), pause);
+      if (leg.mode === 'ferry') {
+        if (!waiting) {
+          const parked = this.park(scene.cars, L.latLng(leg.from[0], leg.from[1]), null).map((m) => m.marker);
+          this.vehicleLayer.clearLayers();
+          waiting = L.layerGroup(parked).addTo(this.tripLayer);
+        }
+        this.drive(path, ['ferry'], { line, pxPerSec: 160, maxMs: 4000 }, next);
+      } else {
+        if (waiting) this.tripLayer.removeLayer(waiting);
+        waiting = null;
+        this.drive(path, scene.cars, { line, pxPerSec: 240, maxMs: 4500 }, next);
+      }
+    };
+    this.later(() => runLeg(0), 700);
   }
 
   /** Presentation: the home marker before the trip starts, with our rig in the driveway. */
@@ -424,8 +548,8 @@ export class TripMap {
 
   /**
    * Presentation: one stop. The route so far is drawn, then our rig (and Lauren's
-   * parents' when they are with us) drives the leg in from the previous stop, and
-   * any day trips run with the cars only.
+   * parents' when they are with us) drives the leg in from the previous stop.
+   * Day trips from the stop have slides of their own (showOuting).
    */
   showStop(id: string, opts: { padding?: L.PointExpression } = {}) {
     this.clearScene();
@@ -445,21 +569,15 @@ export class TripMap {
 
     const b = L.latLngBounds(from ? [from, here] : [here]);
     b.extend(L.latLngBounds([here.lat - 1.2, here.lng - 1.5], [here.lat + 1.2, here.lng + 1.5]));
-    for (const t of stop.dayTrips) if (t.lat != null && t.lng != null) b.extend([t.lat, t.lng]);
 
     const animate = !prefersReducedMotion() && !!from;
     if (!animate) {
       this.route.setLatLngs(pts.slice(0, at + 1));
-      this.afterMove(() => {
-        this.park(rigs, here, from);
-        this.runDayTrips(stop, withParents, rigs, from, false);
-      });
+      this.afterMove(() => this.park(rigs, here, from));
     } else {
       this.route.setLatLngs(pts.slice(0, at));
       this.afterMove(() => {
-        this.drive([from!, here], rigs, { line: this.route, lineBefore: pts.slice(0, at - 1) }, () =>
-          this.runDayTrips(stop, withParents, rigs, from, true),
-        );
+        this.drive([from!, here], rigs, { line: this.route, lineBefore: pts.slice(0, at - 1) }, () => {});
       });
     }
     this.frame(b.pad(0.15), opts.padding ?? [40, 40], 8);

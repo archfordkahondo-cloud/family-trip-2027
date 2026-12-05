@@ -1,17 +1,19 @@
 import { readFileSync } from 'node:fs';
-import Papa from 'papaparse';
 import { describe, expect, it } from 'vitest';
 import { groupBookings, parseReminder, reminderState } from '../src/lib/bookings';
-import { parseTripCsv, estimateDriveHours, parseDayTrips } from '../src/lib/csv';
+import { parseTripCsv, estimateDriveHours } from '../src/lib/csv';
 import { travelsWithParents } from '../src/lib/convoy';
 import { rigSvg } from '../src/lib/vehicles';
 import { parseIsoDate, todayDay } from '../src/lib/dates';
-import { loadTrip, readSaved, STORAGE_KEY, type Deps } from '../src/lib/load';
+import { DAY_TRIPS_KEY, loadTrip, readSaved, STORAGE_KEY, type Deps } from '../src/lib/load';
+import { dayTripDriving, linkOutings, outingLegs, parseOutingsCsv, summarizeOuting, type RouteFile } from '../src/lib/outings';
 import { presentationSlides, slideGroups } from '../src/lib/regions';
 import { tripStats } from '../src/lib/stats';
 import { whereAreWe } from '../src/lib/today';
 
 const template = readFileSync(new URL('../public/trip-template.csv', import.meta.url), 'utf8');
+const dayTripsCsv = readFileSync(new URL('../public/day-trips.csv', import.meta.url), 'utf8');
+const routeFile = JSON.parse(readFileSync(new URL('../public/data/day-trip-routes.json', import.meta.url), 'utf8')) as RouteFile;
 const brief = readFileSync(new URL('../docs/brief.md', import.meta.url), 'utf8');
 const { stops, fatal, warnings } = parseTripCsv(template);
 const d = (s: string) => parseIsoDate(s)!;
@@ -184,6 +186,20 @@ describe('presentation slides', () => {
     expect(slides[50].kind === 'group' && slides[50].stops.map((s) => s.id)).toEqual(stops.slice(48).map((s) => s.id));
     expect(slides[51].kind).toBe('stats');
   });
+
+  it('puts each day trip straight after its base, before the next overnight stop', () => {
+    const { views } = linkOutings(parseOutingsCsv(dayTripsCsv).outings, stops);
+    const slides = presentationSlides(stops, views);
+    expect(slides).toHaveLength(58);
+    const label = (s: (typeof slides)[number]) =>
+      s.kind === 'stop' ? s.stop.id : s.kind === 'outing' ? `trip:${s.outing.id}` : s.kind === 'group' ? `group:${s.title}` : s.kind;
+    const seq = slides.map(label);
+    const after = (id: string, n: number) => seq.slice(seq.indexOf(id) + 1, seq.indexOf(id) + 1 + n);
+    expect(after('perth', 2)).toEqual(['trip:perth-rottnest', 'cervantes']);
+    expect(after('derby', 2)).toEqual(['trip:derby-gibb-river-rd', 'fitzroy-crossing']);
+    expect(after('halls-creek', 2)).toEqual(['trip:halls-creek-wolfe-creek', 'kununurra']);
+    expect(after('kununurra', 4)).toEqual(['trip:kununurra-el-questro', 'trip:kununurra-emma-gorge', 'trip:kununurra-lake-argyle', 'group:NT & home']);
+  });
 });
 
 describe('presentation groups', () => {
@@ -280,39 +296,148 @@ describe('loading and last good data', () => {
   });
 });
 
-describe('vehicles and day trips', () => {
+describe('vehicles and towing legs', () => {
   const prev = (id: string) => stops[stops.findIndex((s) => s.id === id) - 1];
-  it('tows with Lauren’s parents only when they are with us at both ends of a leg', () => {
+  it('two-car towing leg: Lauren’s parents tow with us only when they are with us at both ends', () => {
     expect(travelsWithParents(prev('echuca'), byId('echuca'))).toBe(false);
     expect(travelsWithParents(prev('swan-hill'), byId('swan-hill'))).toBe(true);
     expect(travelsWithParents(prev('kununurra'), byId('kununurra'))).toBe(true);
     expect(travelsWithParents(prev('timber-creek'), byId('timber-creek'))).toBe(false);
   });
-  it('parses day trips with and without coordinates', () => {
-    const r = parseDayTrips('Windjana Gorge (-17.410, 124.937); Somewhere; Bad (51.5, -0.1)');
-    expect(r.trips).toEqual([
-      { name: 'Windjana Gorge', lat: -17.41, lng: 124.937 },
-      { name: 'Somewhere', lat: null, lng: null },
-      { name: 'Bad', lat: null, lng: null },
-    ]);
-    expect(r.issues).toHaveLength(2);
-    expect(parseDayTrips('')).toEqual({ trips: [], issues: [] });
-  });
-  it('reads the template day trips at Derby and Halls Creek', () => {
-    expect(byId('derby').dayTrips.map((t) => t.name)).toEqual(['Windjana Gorge', 'Tunnel Creek']);
-    expect(byId('halls-creek').dayTrips.map((t) => t.name)).toEqual(['Wolfe Creek Crater']);
-    expect(stops.filter((s) => s.dayTrips.length).length).toBe(2);
-  });
-  it('does not warn when an older Sheet has no day_trips column', () => {
-    const lines = template.trim().split(/\r?\n/);
-    const old = Papa.unparse(Papa.parse<string[]>(lines.join('\n')).data.map((r) => r.slice(0, -1)));
-    const r = parseTripCsv(old);
-    expect(r.fatal).toEqual([]);
-    expect(r.warnings).toEqual([]);
-    expect(r.stops.every((s) => s.dayTrips.length === 0)).toBe(true);
-  });
-  it('draws the D-Max and MU-X without logos and flips them', () => {
+  it('draws the D-Max, MU-X and ferry without logos, and flips them', () => {
     expect(rigSvg('ute-van', false)).toContain('D-Max');
     expect(rigSvg('suv', true)).toContain('scale(-1 1)');
+    expect(rigSvg('ferry', false)).toContain('Passenger ferry');
   });
 });
+
+describe('day trips (linked dataset)', () => {
+  const parsed = parseOutingsCsv(dayTripsCsv);
+  const { views, warnings } = linkOutings(parsed.outings, stops);
+  const v = (id: string) => views.find((o) => o.id === id)!;
+
+  it('parses the bundled day trips cleanly and links each to its overnight base', () => {
+    expect(parsed.fatal).toEqual([]);
+    expect(parsed.warnings).toEqual([]);
+    expect(warnings).toEqual([]);
+    expect(views.map((o) => `${o.base.id}:${o.id}`)).toEqual([
+      'perth:perth-rottnest',
+      'derby:derby-gibb-river-rd',
+      'halls-creek:halls-creek-wolfe-creek',
+      'kununurra:kununurra-el-questro',
+      'kununurra:kununurra-emma-gorge',
+      'kununurra:kununurra-lake-argyle',
+    ]);
+    expect(views.every((o) => o.issues.length === 0)).toBe(true);
+    expect(v('derby-gibb-river-rd').destinations.map((d) => d.name)).toEqual(['Windjana Gorge', 'Tunnel Creek']);
+    expect(v('kununurra-lake-argyle')).toMatchObject({ pos: 3, count: 3 });
+  });
+
+  it('invents no dates: every outing date is to be decided', () => {
+    expect(views.every((o) => o.date === '')).toBe(true);
+  });
+
+  it('adds no nights and keeps day-trip km out of the towing km', () => {
+    const st = tripStats(stops);
+    expect(stops).toHaveLength(61);
+    expect(st.totalNights).toBe(178);
+    const towing = st.towingKm;
+    const d = dayTripDriving(views, routeFile.routes);
+    expect(d.routed).toBe(5);
+    expect(d.km).toBeGreaterThan(0);
+    expect(tripStats(stops).towingKm).toBe(towing);
+  });
+
+  it('cars-only return outing: Derby goes out by road through both places and drives back to base', () => {
+    const s = summarizeOuting(v('derby-gibb-river-rd'), routeFile.routes);
+    expect(s.legs.map((l) => `${l.direction}:${l.mode}:${l.toName}`)).toEqual([
+      'out:drive:Windjana Gorge',
+      'out:drive:Tunnel Creek',
+      'back:drive:base',
+    ]);
+    expect(s.legs[2].to).toEqual([byId('derby').lat, byId('derby').lng]);
+    expect(s.allRoadRouted).toBe(true);
+    expect(s.driveKm).toBe(Math.round(s.legs.reduce((n, l) => n + l.route!.km, 0)));
+    expect(v('derby-gibb-river-rd').withParents).toBe(true); // from Derby's joining column
+  });
+
+  it('outing without Lauren’s parents: their N overrides the joining column', () => {
+    const csv = dayTripsCsv.replace('kununurra-lake-argyle,kununurra,Lake Argyle,,,', 'kununurra-lake-argyle,kununurra,Lake Argyle,,N,');
+    const o = linkOutings(parseOutingsCsv(csv).outings, stops).views.find((x) => x.id === 'kununurra-lake-argyle')!;
+    expect(o.parentsAtBase).toBe(true);
+    expect(o.parentsSetting).toBe(false);
+    expect(o.withParents).toBe(false);
+    expect(o.issues).toEqual([]);
+  });
+
+  it('flags parents marked as coming where the joining column does not list them', () => {
+    const csv = `${OUT_HEAD}\nx,moree,Test,,Y,1,Somewhere,-29.4,149.9,drive,`;
+    const o = linkOutings(parseOutingsCsv(csv).outings, stops).views[0];
+    expect(o.withParents).toBe(true);
+    expect(o.issues.join(' ')).toMatch(/joining column/);
+  });
+
+  it('ferry exception: Rottnest is a ferry there and back, never a drive across the water', () => {
+    const s = summarizeOuting(v('perth-rottnest'), routeFile.routes);
+    expect(s.legs.map((l) => `${l.direction}:${l.mode}:${l.toName}`)).toEqual(['out:ferry:Rottnest Island', 'back:ferry:base']);
+    expect(s.hasFerry).toBe(true);
+    expect(s.driveLegs).toBe(0);
+    expect(s.driveKm).toBeNull();
+    expect(s.legs.every((l) => l.route === null)).toBe(true);
+    expect(v('perth-rottnest').destinations[0].notes).toMatch(/terminal to be decided/i);
+  });
+
+  it('once a terminal is chosen, the cars drive to it, the ferry crosses, and the way back retraces both', () => {
+    const legs = outingLegs([-31.952, 115.861], [
+      { seq: 1, name: 'Terminal', lat: -32.055, lng: 115.741, mode: 'drive', notes: '' },
+      { seq: 2, name: 'Rottnest Island', lat: -32.007, lng: 115.521, mode: 'ferry', notes: '' },
+    ]);
+    expect(legs.map((l) => `${l.direction}:${l.mode}:${l.toName}`)).toEqual([
+      'out:drive:Terminal',
+      'out:ferry:Rottnest Island',
+      'back:ferry:Terminal',
+      'back:drive:base',
+    ]);
+    expect(legs.every((l) => l.route === null)).toBe(true); // no saved route: illustrative, no km
+  });
+
+  it('reports bad rows without failing, and unknown bases as warnings', () => {
+    const csv = `${OUT_HEAD}\nq,nowhere,Q,,maybe,1,Bad,51.5,-0.1,hovercraft,`;
+    const p = parseOutingsCsv(csv);
+    expect(p.fatal).toEqual([]);
+    expect(p.outings[0].issues.length).toBe(3);
+    expect(linkOutings(p.outings, stops).warnings.join(' ')).toMatch(/not an id in the itinerary/);
+    expect(parseOutingsCsv('<html>').fatal.length).toBe(1);
+    expect(parseOutingsCsv('a,b\n1,2').fatal.join(' ')).toMatch(/missing column/);
+  });
+
+  it('every drive leg in the bundled trips has a saved road route for offline playback', () => {
+    for (const o of views) for (const l of summarizeOuting(o, routeFile.routes).legs) if (l.mode === 'drive') expect(l.route).not.toBeNull();
+  });
+
+  it('loads day trips alongside the itinerary and keeps the last good copy', async () => {
+    const m = new Map<string, string>();
+    const storage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, val: string) => void m.set(k, val) };
+    const mk = (r: Record<string, () => Response>): Deps => ({
+      storage,
+      baseUrl: '/b/',
+      now: () => new Date('2026-12-05T00:00:00Z'),
+      fetch: (async (u: string) => {
+        if (!r[u]) throw new TypeError('Failed to fetch');
+        return r[u]();
+      }) as typeof fetch,
+    });
+    const base = { '/b/config.json': () => new Response('{"sheetCsvUrl":""}'), '/b/trip-template.csv': () => new Response(template) };
+    const ok = await loadTrip(mk({ ...base, '/b/day-trips.csv': () => new Response(dayTripsCsv) }));
+    expect(ok.dayTrips?.source).toBe('template');
+    expect(readSaved(storage, DAY_TRIPS_KEY)?.csv).toBe(dayTripsCsv);
+    const bad = await loadTrip(mk({ ...base, '/b/day-trips.csv': () => new Response('<html>sign in</html>') }));
+    expect(bad.dayTrips?.csv).toBe(dayTripsCsv);
+    expect(bad.dayTripsError).toMatch(/web page/);
+    expect(bad.parsed?.stops).toHaveLength(61);
+    const offline = await loadTrip(mk({}));
+    expect(offline.dayTrips?.csv).toBe(dayTripsCsv);
+  });
+});
+
+const OUT_HEAD = 'outing_id,base_id,outing_title,date,lauren_parents,seq,destination,lat,lng,travel_mode,notes';

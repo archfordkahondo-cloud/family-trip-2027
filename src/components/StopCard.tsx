@@ -1,6 +1,8 @@
 import { deviceTimeLabel, parseReminder, reminderState } from '../lib/bookings';
 import { formatRange, plural } from '../lib/dates';
+import type { OutingView, SavedRoute } from '../lib/outings';
 import type { Stop } from '../lib/types';
+import { DayTripsFromHere } from './DayTrips';
 import { MustSee, StatusBadge } from './StatusBadge';
 import { ReminderText } from './ReminderText';
 
@@ -59,12 +61,6 @@ export function StopFacts({ stop, showIssues = true }: { stop: Stop; showIssues?
         <dt>Cost estimate</dt>
         <dd>{stop.cost != null ? `$${stop.cost.toLocaleString('en-AU')}` : <span className="muted">Not set</span>}</dd>
         {stop.joining && (<><dt>Joining us</dt><dd>{stop.joining}</dd></>)}
-        {stop.dayTrips.length > 0 && (
-          <>
-            <dt>Day trips</dt>
-            <dd>{stop.dayTrips.map((t) => t.name).join(', ')} <span className="fine">(cars only, caravans stay at camp)</span></dd>
-          </>
-        )}
         {stop.workDays && (<><dt>Work days</dt><dd>{stop.workDays}</dd></>)}
       </dl>
       {showIssues && stop.issues.length > 0 && (
@@ -77,7 +73,19 @@ export function StopFacts({ stop, showIssues = true }: { stop: Stop; showIssues?
   );
 }
 
-export function StopCard({ stop, isCurrent, onClose }: { stop: Stop; isCurrent: boolean; onClose: () => void }) {
+export function StopCard({
+  stop,
+  isCurrent,
+  onClose,
+  outings = [],
+  routes = {},
+}: {
+  stop: Stop;
+  isCurrent: boolean;
+  onClose: () => void;
+  outings?: OutingView[];
+  routes?: Record<string, SavedRoute>;
+}) {
   return (
     <section className="stop-card" aria-label={`Details for ${stop.place}`}>
       <header className="stop-card-head">
@@ -95,6 +103,7 @@ export function StopCard({ stop, isCurrent, onClose }: { stop: Stop; isCurrent: 
       </header>
       <StopBadges stop={stop} isCurrent={isCurrent} />
       <StopFacts stop={stop} />
+      <DayTripsFromHere outings={outings} routes={routes} />
     </section>
   );
 }

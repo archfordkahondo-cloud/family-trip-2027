@@ -1,3 +1,4 @@
+import type { OutingView } from './outings';
 import type { Stop } from './types';
 
 /** Presentation slide groups. Regions not listed here get a slide of their own. */
@@ -54,24 +55,34 @@ export type PresentationSlide =
   | { kind: 'depart'; home: Stop; first: Stop }
   | { kind: 'stop'; stop: Stop; groupTitle: string; pos: number; count: number }
   | { kind: 'group'; title: string; stops: Stop[] }
+  | { kind: 'outing'; outing: OutingView }
   | { kind: 'stats' };
 
 /**
  * Title, leaving home, then one slide per stop for the main trip, one combined
  * slide for each group in COMBINED_SLIDE_GROUPS, and a final stats slide.
+ * Each day trip gets a slide straight after its base.
  */
-export function presentationSlides(stops: Stop[]): PresentationSlide[] {
+export function presentationSlides(stops: Stop[], outings: OutingView[] = []): PresentationSlide[] {
   const slides: PresentationSlide[] = [{ kind: 'title' }];
+  // Day trips follow their base's slide, before the next overnight stop.
+  const outingsAfter = (list: Stop[]) => {
+    for (const st of list) for (const outing of outings) if (outing.base.id === st.id) slides.push({ kind: 'outing', outing });
+  };
   const home = stops.find((s) => s.isHome);
   const first = stops.find((s) => !s.isHome);
   if (home && first) slides.push({ kind: 'depart', home, first });
   for (const g of slideGroups(stops)) {
     if (COMBINED_SLIDE_GROUPS.includes(g.title)) {
       slides.push({ kind: 'group', title: g.title, stops: g.stops });
+      outingsAfter(g.stops);
       continue;
     }
     const legs = g.stops.filter((s) => !s.isHome);
-    legs.forEach((stop, i) => slides.push({ kind: 'stop', stop, groupTitle: g.title, pos: i + 1, count: legs.length }));
+    legs.forEach((stop, i) => {
+      slides.push({ kind: 'stop', stop, groupTitle: g.title, pos: i + 1, count: legs.length });
+      outingsAfter([stop]);
+    });
     // A home row in a per-stop group still gets shown, as a combined slide.
     const homes = g.stops.filter((s) => s.isHome);
     if (homes.length) slides.push({ kind: 'group', title: 'Home', stops: homes });

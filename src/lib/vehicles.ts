@@ -3,9 +3,10 @@
  *  - ute: our white dual-cab ute (Isuzu D-Max)
  *  - suv: Lauren's parents' white 7-seat wagon (Isuzu MU-X)
  *  - van: a caravan
+ *  - ferry: a passenger ferry (for Rottnest), not any particular operator's boat
  * Plain shapes only, no badges or logos.
  */
-export type Rig = 'ute-van' | 'suv-van' | 'ute' | 'suv' | 'van';
+export type Rig = 'ute-van' | 'suv-van' | 'ute' | 'suv' | 'van' | 'ferry';
 
 const STROKE = '#2b2622';
 const GLASS = '#9fc4d6';
@@ -39,12 +40,21 @@ const SUV = `
   <rect x="116" y="22" width="3.5" height="2.4" rx="0.8" fill="#f2c94c"/>
   ${wheel(76)}${wheel(110)}`;
 
+// Passenger ferry occupying x 2..70, bow to the right.
+const FERRY = `
+  <path d="M2 27 H70 L63 36 H8 Z" fill="#2f6f8f" stroke="${STROKE}" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M10 27 V17 Q10 15 12 15 H52 L58 27 Z" fill="${WHITE}" stroke="${STROKE}" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M18 9 H40 V15 H18 Z" fill="${WHITE}" stroke="${STROKE}" stroke-width="1.2"/>
+  <path d="M14 18.5 H22 V23 H14 Z M25 18.5 H33 V23 H25 Z M36 18.5 H44 V23 H36 Z M47 18.5 H51.5 L54 23 H47 Z" fill="${GLASS}"/>
+  <path d="M0 39 Q6 36 12 39 T24 39 T36 39 T48 39 T60 39 T72 39" fill="none" stroke="#6fa8c4" stroke-width="1.4"/>`;
+
 const VIEW: Record<Rig, { box: [number, number]; body: string; label: string }> = {
   'ute-van': { box: [0, 122], body: VAN + DRAWBAR + UTE, label: 'Our white D-Max towing our caravan' },
   'suv-van': { box: [0, 122], body: VAN + DRAWBAR + SUV, label: 'Lauren’s parents’ white MU-X towing their caravan' },
   ute: { box: [64, 58], body: UTE, label: 'Our white D-Max' },
   suv: { box: [64, 58], body: SUV, label: 'Lauren’s parents’ white MU-X' },
   van: { box: [0, 60], body: VAN, label: 'Caravan, parked' },
+  ferry: { box: [0, 72], body: FERRY, label: 'Passenger ferry' },
 };
 
 /** Width in screen pixels for a rig at the given scale (1 = viewBox units × 0.8). */

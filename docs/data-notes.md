@@ -98,19 +98,52 @@ Combined destinations use a clearly labelled representative point, never an inve
 | 60 | `roma` | Roma | -26.570 | 148.787 | Town centre | 1.2 km |
 | 61 | `brisbane-home` | Brisbane (home) | -27.470 | 153.025 | Representative: Brisbane city centre (deliberately not a home address) | 2.0 km |
 
-## Day trips (`day_trips` column)
+## Day trips (`public/day-trips.csv`)
 
-Only stops whose notes in the brief describe a day trip have one in the template. The coordinates are approximate
-locations of the main site (car park or feature), written from general knowledge to about 0.01°, not surveyed. They only
-place a flag on the overview map.
+Day trips are a separate, linked dataset with one row per destination. They are not rows in the itinerary, so the 61 stops
+and 178 nights are unchanged, and their kilometres are never added to the towing total.
 
-| Stop | Day trip | Lat | Lng | Source in the brief |
-|---|---|---:|---:|---|
-| Derby | Windjana Gorge | -17.410 | 124.937 | Notes: "Gibb River Rd day trip: Windjana & Tunnel Creek" |
-| Derby | Tunnel Creek | -17.611 | 125.148 | Same note |
-| Halls Creek | Wolfe Creek Crater | -19.172 | 127.795 | Notes for Halls Creek |
+| Column | Meaning |
+|---|---|
+| `outing_id` | The same id on every row of one outing |
+| `base_id` | The `id` of the overnight stop we leave from and return to |
+| `outing_title` | Name of the outing (first filled row counts) |
+| `date` | Blank means "Date to be decided". No dates have been set. |
+| `lauren_parents` | `Y` or `N` for this outing; blank follows the base stop's `joining` column |
+| `seq` | Order of destinations within the outing |
+| `destination`, `lat`, `lng` | The place, and where it is |
+| `travel_mode` | How we get to this destination from the previous point: `drive` or `ferry` |
+| `notes` | Free text |
 
-Kununurra's notes mention El Questro, Emma Gorge and Lake Argyle but don't call them day trips, so none were added.
+The way back retraces only the points where the travel mode changes. So a drive-only loop returns straight to the base,
+and the ferry trip returns by ferry. If a ferry terminal is added later as a `drive` row before the ferry row, the cars
+drive to the terminal, the ferry crosses, and the trip comes back the same way.
+
+### Planned outings in the bundled file
+
+| Base (stay) | Outing | Destinations | Lat, Lng (from OpenStreetMap / Nominatim) | Road route, return |
+|---|---|---|---|---|
+| Perth (22 Jun – 3 Jul) | Rottnest Island | Rottnest Island, by ferry | -32.007, 115.521 | No route: the ferry line is illustrative, and the departure terminal is to be decided |
+| Derby (20–24 Aug) | Gibb River Road: Windjana Gorge & Tunnel Creek | Windjana Gorge → Tunnel Creek | -17.407, 124.948 · -17.611, 125.144 | about 366 km |
+| Halls Creek (26–29 Aug) | Wolfe Creek Crater | Wolfe Creek Meteorite Crater | -19.171, 127.795 | about 303 km |
+| Kununurra (29 Aug – 8 Sep) | El Questro | El Questro Station | -16.008, 127.981 | about 207 km |
+| Kununurra | Emma Gorge | Emma Gorge | -15.901, 128.130 | about 160 km |
+| Kununurra | Lake Argyle | Lake Argyle village | -16.111, 128.741 | about 142 km |
+
+All dates are blank (to be decided), and `lauren_parents` is blank, so it follows each base's joining column. That
+puts Lauren's parents on every outing for now. El Questro and Emma Gorge are separate outings, not one day.
+
+### Road routes (`public/data/day-trip-routes.json`)
+
+- Every drive leg has a road route made by `npm run routes` (`scripts/build-day-trip-routes.ts`). It asks the public
+  OSRM demo server, which routes on OpenStreetMap data (© OpenStreetMap contributors, ODbL). The routes were
+  retrieved in December 2026.
+- They are simplified for an overview map and saved with the app, so day trips play back offline.
+- The distances are what the router measured along those roads. We have not checked them against signs or maps, and no
+  driving times are shown.
+- A leg without a saved route (for example after the Sheet changes a destination, until `npm run routes` is run again) is
+  drawn as a straight line. It is labelled "Illustrative map line, not a road route" and shows no distance.
+- Ferry legs are always illustrative straight lines with no distance or time.
 
 ## Vehicles in presentation mode
 
@@ -118,7 +151,10 @@ Kununurra's notes mention El Questro, Emma Gorge and Lake Argyle but don't call 
 - Lauren's parents' white Isuzu MU-X towing their caravan follows in single file on a leg only when the `joining` column
   mentions "Lauren's parents" at **both** ends of that leg. With the template, that is Echuca → Swan Hill through
   Halls Creek → Kununurra. The leg into Echuca (where they join) and the leg out of Kununurra are just us.
-- On a stop with day trips, the caravans stay parked and only the cars drive out and back.
+- On a day trip, the caravans stay parked at the base. Only the cars that are going drive out, with the MU-X following the
+  D-Max when Lauren's parents come. They pause at each place and drive back. If Lauren's parents don't come, their MU-X
+  stays parked at camp. After the last outing from a base, the caravans are hitched up again for the next towing leg.
+- On the ferry trip, the cars stay parked and a ferry crosses.
 - The drawings are simple shapes with no badges or logos.
 
 ## Map data and licences

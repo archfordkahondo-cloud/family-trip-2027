@@ -1,7 +1,10 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDayDM, formatDayLong, formatRange, plural } from '../lib/dates';
-import { TripMap } from '../lib/map';
+import { TripMap, type OutingState } from '../lib/map';
+import { outingDateLabel, summarizeOuting, type OutingView, type SavedRoute } from '../lib/outings';
+import { parentsAt } from '../lib/convoy';
+import { outingRouteText, outingWho } from './DayTrips';
 import { presentationSlides, type PresentationSlide } from '../lib/regions';
 import type { TripStats } from '../lib/stats';
 import type { Stop } from '../lib/types';
@@ -25,9 +28,22 @@ function Convoy({ rigs, text }: { rigs: Rig[]; text: string }) {
 const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n', 'N']);
 const PREV_KEYS = new Set(['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p', 'P']);
 
-export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: TripStats; onExit: () => void }) {
-  const slides = useMemo<PresentationSlide[]>(() => presentationSlides(stops), [stops]);
+export function Presentation({
+  stops,
+  stats,
+  outings = [],
+  routes = {},
+  onExit,
+}: {
+  stops: Stop[];
+  stats: TripStats;
+  outings?: OutingView[];
+  routes?: Record<string, SavedRoute>;
+  onExit: () => void;
+}) {
+  const slides = useMemo<PresentationSlide[]>(() => presentationSlides(stops, outings), [stops, outings]);
   const [i, setI] = useState(0);
+  const [outingState, setOutingState] = useState<OutingState>('ready');
   const rootRef = useRef<HTMLDivElement>(null);
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<TripMap | null>(null);
@@ -39,6 +55,14 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
   };
 
   const go = useCallback((d: number) => setI((x) => Math.max(0, Math.min(slides.length - 1, x + d))), [slides.length]);
+  /** Past the remaining day trips of this base, to the next overnight stop. */
+  const skipDayTrips = useCallback(() => {
+    setI((x) => {
+      let k = x + 1;
+      while (k < slides.length - 1 && slides[k].kind === 'outing') k++;
+      return Math.min(k, slides.length - 1);
+    });
+  }, [slides]);
 
   const exit = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -60,6 +84,8 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      // Enter or Space on a focused button presses that button, not next slide.
+      if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement)?.closest?.('button')) return;
       if (NEXT_KEYS.has(e.key)) { e.preventDefault(); go(1); }
       else if (PREV_KEYS.has(e.key)) { e.preventDefault(); go(-1); }
       else if (e.key === 'Home') { e.preventDefault(); setI(0); }
@@ -106,8 +132,25 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
     if (slide.kind === 'group') m.showGroup(slide.stops.map((s) => s.id), { padding });
     else if (slide.kind === 'stop') m.showStop(slide.stop.id, { padding });
     else if (slide.kind === 'depart') m.showDeparture({ padding });
+    else if (slide.kind === 'outing') {
+      const o = slide.outing;
+      const sum = summarizeOuting(o, routes);
+      const atBase = parentsAt(o.base);
+      m.showOuting(
+        {
+          base: o.base,
+          legs: sum.legs,
+          cars: o.withParents ? ['ute', 'suv'] : ['ute'],
+          campCars: atBase && !o.withParents ? ['suv'] : [],
+          vans: atBase ? 2 : 1,
+          hitch: o.pos === o.count ? (atBase ? ['ute-van', 'suv-van'] : ['ute-van']) : null,
+        },
+        { padding, autoplay: true },
+        setOutingState,
+      );
+    }
     else m.showGroup(null, { padding });
-  }, [slide]);
+  }, [slide, routes]);
 
   return (
     <div
@@ -171,10 +214,10 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
             ) : (
               <Convoy rigs={['ute-van']} text={slide.stop.joining && /lauren/i.test(slide.stop.joining) ? 'Our D-Max and van (Lauren’s parents meet us here)' : 'Our D-Max and van'} />
             )}
-            {slide.stop.dayTrips.some((t) => t.lat != null) && (
+            {outings.some((o) => o.base.id === slide.stop.id) && (
               <Convoy
-                rigs={travelsWithParents(prevOf(slide.stop), slide.stop) ? ['ute', 'suv'] : ['ute']}
-                text={`Day trip${slide.stop.dayTrips.length > 1 ? 's' : ''} without the vans: ${slide.stop.dayTrips.map((t) => t.name).join(', ')}`}
+                rigs={['ute']}
+                text={`Day trips from here, next: ${outings.filter((o) => o.base.id === slide.stop.id).map((o) => o.title).join(' · ')}`}
               />
             )}
             <div className="pres-facts">
@@ -182,6 +225,47 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
             </div>
           </div>
         )}
+        {slide.kind === 'outing' && (() => {
+          const o = slide.outing;
+          const sum = summarizeOuting(o, routes);
+          const k = stops.findIndex((x) => x.id === o.base.id);
+          const nextStop = k >= 0 ? stops[k + 1] : undefined;
+          const ferryOnly = sum.hasFerry && !sum.driveLegs;
+          return (
+            <div className="pres-outing">
+              <div className="pres-kicker">Day trip from {o.base.place} · {o.pos} of {o.count}</div>
+              <h2><span className="pres-outing-icon" aria-hidden="true">{sum.hasFerry ? '⛴' : '⚑'}</span> {o.title}</h2>
+              <p className="pres-sub">
+                {outingDateLabel(o)}
+                {o.base.startDay != null && <> · during our stay, {formatRange(o.base.startDay, o.base.endDay)}</>}
+              </p>
+              <Convoy rigs={ferryOnly ? ['ferry'] : o.withParents ? ['ute', 'suv'] : ['ute']} text={outingWho(o, sum)} />
+              <div className="pres-outing-controls" role="group" aria-label="Day trip controls">
+                <button className="btn btn-primary" onClick={() => mapRef.current?.playOuting()} disabled={outingState !== 'ready'}>▶ Play day trip</button>
+                <button className="btn" onClick={() => mapRef.current?.playOuting()} disabled={outingState === 'ready'}>↻ Replay</button>
+                <button className="btn" onClick={skipDayTrips}>⏭ Skip day trips</button>
+                <span className="pres-outing-state" aria-live="polite">
+                  {outingState === 'playing' ? 'Playing…' : outingState === 'done' ? (o.pos === o.count ? 'Back at camp, hitched up' : 'Back at camp') : ''}
+                </span>
+              </div>
+              <dl className="facts pres-facts">
+                <dt>Places</dt>
+                <dd>{o.destinations.map((d) => d.name).join(' → ')} → back to {o.base.place}</dd>
+                <dt>Route</dt>
+                <dd>{outingRouteText(sum)}.</dd>
+                {o.destinations.some((d) => d.notes) && (<><dt>Notes</dt><dd>{o.destinations.map((d) => d.notes).filter(Boolean).join(' · ')}</dd></>)}
+                {o.pos === o.count && nextStop && (
+                  <><dt>Afterwards</dt><dd>Caravans hitched up again for the drive to {nextStop.place}</dd></>
+                )}
+              </dl>
+              <p className="pres-legend fine">
+                <span className="lg lg-drive" aria-hidden="true" /> day-trip driving{' '}
+                {sum.hasFerry && <><span className="lg lg-ferry" aria-hidden="true" /> ferry{' '}</>}
+                <span className="lg lg-tow" aria-hidden="true" /> towing route
+              </p>
+            </div>
+          );
+        })()}
         {slide.kind === 'group' && (
           <div className="pres-group">
             <h2>{slide.title}</h2>

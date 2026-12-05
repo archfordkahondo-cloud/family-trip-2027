@@ -103,8 +103,28 @@ No Google API keys, service accounts or the Sheet's normal editing link are need
 | **Set a booking reminder** | Type it in `book_by`: `Now`, a month such as `Feb 2027`, a date such as `15 Feb 2027`, or a date and time with a zone such as `5 Jan 2027 12pm AEST`. |
 | **Edit work days** | Type anything in `work_days`, e.g. `Tue–Thu`, `Mon, Wed`, `No work`, `Half day`. |
 | **Tick off a must-see** | Set `visited` to `Y`. (`must_see` = `Y` makes a stop a must-see.) |
-| **Add a day trip** | In `day_trips`, write the place and its coordinates in brackets, e.g. `Wolfe Creek Crater (-19.172, 127.795)`. Separate several with `;`, e.g. `Windjana Gorge (-17.410, 124.937); Tunnel Creek (-17.611, 125.148)`. In presentation mode the cars drive there and back without the caravans. A place without coordinates is listed but not drawn. |
+| **Add a day trip** | Day trips live in their own list, not in the Itinerary tab. See "Day trips" below. |
 | **Add an estimate or who's joining** | Fill `cost_est_aud` (numbers only, e.g. `450`), `joining`, `highlights` or `notes`. Writing `Lauren's parents` in `joining` on two stops in a row makes their MU-X and van tow with ours on that leg in presentation mode. |
+
+### Day trips
+
+Day trips are in [`public/day-trips.csv`](public/day-trips.csv), with one row per destination: `outing_id`,
+`base_id` (the stop's `id`), `outing_title`, `date` (blank = to be decided), `lauren_parents` (`Y`, `N`, or blank to follow the
+stop's `joining` column), `seq`, `destination`, `lat`, `lng`, `travel_mode` (`drive` or `ferry`) and `notes`. Day trips add no
+nights, and their kilometres are kept separate from towing. Full details: [`docs/data-notes.md`](docs/data-notes.md).
+
+To edit them from Google Sheets, add the file as a second tab:
+
+1. **File → Import → Upload** `day-trips.csv` → **Insert new sheet(s)**, and untick "Convert text…".
+2. Name the tab `DayTrips`.
+3. **File → Share → Publish to web**, choose the `DayTrips` tab and **Comma-separated values**, then **Publish**.
+4. Add the link to `public/config.json` as `"dayTripsCsvUrl"`, next to `sheetCsvUrl`.
+
+Until then, the app uses the bundled file.
+
+Road routes for the day trips are saved in `public/data/day-trip-routes.json` so they play offline. After changing a
+destination, run `npm run routes` (needs internet) to refresh them. Until then, that leg is drawn as an illustrative
+straight line with no distance.
 
 Keep the header row exactly as it is. Columns can't be renamed, but you can add extra columns to the right and the app
 will ignore them.
@@ -139,8 +159,14 @@ map with the route line and every numbered stop.
      as tapping that stop's number.
      - When Lauren's parents are with us at both ends of a leg (from Echuca to Kununurra, going by the `joining` column),
        their white MU-X and caravan follow ours in single file.
-     - At a stop with day trips (for example Derby: Windjana Gorge and Tunnel Creek), the caravans stay parked and only
-       the cars drive out to each place and back, on a dotted green line.
+   - **a slide for each day trip**, straight after its base and before the next overnight stop. That covers Rottnest
+     after Perth, the Gibb River Road after Derby, Wolfe Creek after Halls Creek, and El Questro, Emma Gorge and Lake
+     Argyle after Kununurra.
+     - The caravans stay parked at camp. Only the cars that are going drive out, on a dotted green line, pause at each
+       place, and drive back. Rottnest uses a ferry, shown as a dashed blue line.
+     - After the last day trip from a base, the caravans are hitched up again.
+     - Buttons on the slide: **▶ Play day trip**, **↻ Replay**, and **⏭ Skip day trips**, which jumps to the next
+       overnight stop.
    - **NT & home** as one slide covering the run home from Timber Creek to Brisbane, with our D-Max and van driving the
      whole way
    - a trip-in-numbers slide
@@ -150,7 +176,7 @@ map with the route line and every numbered stop.
 4. Exit with **Esc** or the **✕ Exit** button (top right).
 
 If your device is set to reduce motion, the map jumps instead of flying, the route appears without animation, and the
-vehicles are shown parked at each stop.
+vehicles are shown parked at each stop. Day trips are drawn in full and wait for **▶ Play day trip**.
 
 ## 6. Good to know
 
@@ -185,6 +211,7 @@ npm test            # unit tests: all 61 rows / 178 nights, dates, bookings, CSV
 npm run typecheck   # TypeScript check
 npm run build       # production build in dist/
 npm run preview     # serve dist/ at http://localhost:4173/family-trip-2027/
+npm run routes      # refresh saved road routes for day trips (needs internet)
 npm run check:browser  # with preview running: phone, TV, presentation, Sheet refresh, offline reload (needs Playwright)
 ```
 

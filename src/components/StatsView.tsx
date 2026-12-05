@@ -1,4 +1,5 @@
 import { formatDayLong, plural } from '../lib/dates';
+import { dayTripDriving, type OutingView, type SavedRoute } from '../lib/outings';
 import type { TripStats } from '../lib/stats';
 
 export function StatsGrid({ stats, large = false }: { stats: TripStats; large?: boolean }) {
@@ -18,13 +19,36 @@ export function StatsGrid({ stats, large = false }: { stats: TripStats; large?: 
   );
 }
 
-export function StatsView({ stats }: { stats: TripStats }) {
+export function DayTripDriving({ outings, routes }: { outings: OutingView[]; routes: Record<string, SavedRoute> }) {
+  if (!outings.length) return null;
+  const d = dayTripDriving(outings, routes);
+  const ferries = outings.filter((o) => o.destinations.some((x) => x.mode === 'ferry')).length;
+  return (
+    <div className="daytrip-stats">
+      <p>
+        <strong>{plural(outings.length, 'day trip')}</strong>, no extra nights.
+        {d.routed > 0 && <> About <strong>{d.km.toLocaleString('en-AU')} km</strong> of day-trip driving on {plural(d.routed, 'road-routed outing')}.</>}
+        {d.unrouted > 0 && <> {plural(d.unrouted, 'outing')} without a road route, so no distance is given.</>}
+        {ferries > 0 && <> {plural(ferries, 'ferry outing')}.</>}
+      </p>
+      <p className="fine">Kept separate from the towing kilometres. Road distances come from OpenStreetMap routes, without our own checking.</p>
+    </div>
+  );
+}
+
+export function StatsView({ stats, outings = [], routes = {} }: { stats: TripStats; outings?: OutingView[]; routes?: Record<string, SavedRoute> }) {
   const max = Math.max(1, ...stats.nightsByState.map((s) => s.nights));
   return (
     <div className="stats-view">
       <StatsGrid stats={stats} />
       {stats.firstDay != null && stats.lastDay != null && (
         <p className="small">{formatDayLong(stats.firstDay)} to {formatDayLong(stats.lastDay)}</p>
+      )}
+      {outings.length > 0 && (
+        <>
+          <h3>Day trips</h3>
+          <DayTripDriving outings={outings} routes={routes} />
+        </>
       )}
       <h3>Bookings</h3>
       <ul className="status-counts">
