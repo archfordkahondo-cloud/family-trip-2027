@@ -1,0 +1,113 @@
+# Data notes
+
+## Template CSV
+
+`public/trip-template.csv` holds all 61 supplied rows in the original order (60 overnight stops plus the final
+Brisbane home arrival) and totals **178 nights**, 3 April to 28 September 2027. `tests/data.test.ts` checks every row
+against the itinerary in `docs/brief.md`.
+
+How fields were filled:
+
+- **id**: a stable slug per row. The two Esperance town visits are `esperance-1` and `esperance-2`.
+- **order**: 1 to 61, as supplied.
+- **state**: added for nights-per-state totals. Nullarbor Roadhouse is in SA; Eucla, Caiguna and Norseman are in WA; Timber Creek to Barkly Homestead are in NT; Mt Isa to Brisbane are in QLD.
+- **start_date / end_date**: YYYY-MM-DD. Arrival is inclusive and departure is exclusive. The home row has no departure date and 0 nights.
+- **nights**: copied from the brief. Every value matches its dates; the app recalculates nights from the dates and flags any difference.
+- **drive_km_in**: copied from the brief. These are planning estimates, not measured road distances.
+- **drive_hrs_in**: km ÷ 80 km/h, rounded to the nearest half hour. Driving time only, no breaks.
+- **stop_type**: `transit` where the brief's note says Transit, `home` for Brisbane, otherwise `stay`.
+- **status, book_by, must_see, joining, notes**: copied exactly from the brief.
+- **work_days**: `Tue–Thu` for stays of 3+ nights; `No work` for Lucky Bay and Karijini; `Half day` for the first Esperance night (its note "half work day" is kept); blank for transit stops, short stays and home.
+- **visited**: N everywhere. Change it to Y yourselves; the app never ticks a stop off because its date has passed.
+- **booking_ref, cost_est_aud, highlights**: left blank. Nothing has been invented.
+
+## Coordinates
+
+Coordinates are town centres or the named campground or roadhouse area, to 3 decimal places (about 100 m).
+
+**Verification status:** the build environment could not reach online gazetteers (OpenStreetMap Nominatim, Wikipedia and
+GeoNames were blocked by its network policy). The values below were compiled from general geographic knowledge, then
+cross-checked against the public-domain Natural Earth 1:10m populated-places dataset where that dataset has the town.
+34 rows could be cross-checked. Most agree within about 3 km, and Kalbarri within 5 km. Natural Earth's points for Derby and Halls Creek are coarse,
+rounded values (Derby's sits about 36 km east of the town, out on the highway), so those two use the known town positions instead. Please spot-check any
+stop by opening it on a map; correcting a lat/lng in the Sheet fixes it in the app.
+
+Combined destinations use a clearly labelled representative point, never an invented campsite.
+
+| # | id | place | lat | lng | basis | Natural Earth check |
+|---|---|---|---|---|---|---|
+| 1 | `moree` | Moree | -29.465 | 149.844 | Town centre | 1.5 km |
+| 2 | `orange` | Orange | -33.284 | 149.100 | Town centre | 0.4 km |
+| 3 | `wagga-wagga` | Wagga Wagga | -35.118 | 147.369 | Town centre | 2.7 km |
+| 4 | `melbourne` | Melbourne | -37.814 | 144.963 | Town centre | 1.0 km |
+| 5 | `echuca` | Echuca | -36.130 | 144.752 | Town centre | 0.2 km |
+| 6 | `swan-hill` | Swan Hill | -35.338 | 143.554 | Town centre | 1.3 km |
+| 7 | `mildura` | Mildura | -34.185 | 142.163 | Town centre | 1.1 km |
+| 8 | `renmark` | Renmark | -34.176 | 140.747 | Town centre | not in dataset |
+| 9 | `barossa` | Barossa | -34.524 | 138.959 | Representative: Tanunda, central Barossa Valley town (no campground chosen yet) | not in dataset |
+| 10 | `adelaide` | Adelaide | -34.929 | 138.601 | Town centre | 0.5 km |
+| 11 | `melrose` | Melrose | -32.825 | 138.188 | Town centre | not in dataset |
+| 12 | `wilpena-pound` | Wilpena Pound | -31.528 | 138.605 | Wilpena Pound Resort / campground area, Ikara-Flinders Ranges NP | not in dataset |
+| 13 | `whyalla` | Whyalla | -33.033 | 137.584 | Town centre | 2.3 km |
+| 14 | `port-lincoln-coffin-bay` | Port Lincoln & Coffin Bay | -34.728 | 135.873 | Representative: Port Lincoln town centre. Combined destination; Coffin Bay is about 45 km west. No campsite chosen | 0.8 km |
+| 15 | `streaky-bay` | Streaky Bay | -32.797 | 134.211 | Town centre | 1.7 km |
+| 16 | `ceduna` | Ceduna | -32.127 | 133.676 | Town centre | 3.4 km |
+| 17 | `nullarbor-roadhouse` | Nullarbor Roadhouse | -31.448 | 130.899 | Nullarbor Roadhouse, Eyre Highway | not in dataset |
+| 18 | `eucla` | Eucla | -31.677 | 128.889 | Town centre | not in dataset |
+| 19 | `caiguna` | Caiguna | -32.270 | 125.489 | Caiguna Roadhouse, Eyre Highway | not in dataset |
+| 20 | `norseman` | Norseman | -32.197 | 121.779 | Town centre | 1.2 km |
+| 21 | `esperance-1` | Esperance (town) | -33.861 | 121.891 | Esperance town centre | 0.5 km |
+| 22 | `lucky-bay` | Lucky Bay (Cape Le Grand NP) | -33.994 | 122.232 | Lucky Bay campground area, Cape Le Grand NP | not in dataset |
+| 23 | `esperance-2` | Esperance (town) | -33.861 | 121.891 | Esperance town centre | 0.5 km |
+| 24 | `hopetoun` | Hopetoun | -33.950 | 120.126 | Town centre | not in dataset |
+| 25 | `albany` | Albany | -35.023 | 117.881 | Town centre | 1.2 km |
+| 26 | `denmark` | Denmark | -34.961 | 117.353 | Town centre | not in dataset |
+| 27 | `walpole` | Walpole | -34.977 | 116.731 | Town centre | not in dataset |
+| 28 | `pemberton` | Pemberton | -34.444 | 116.036 | Town centre | not in dataset |
+| 29 | `margaret-river-busselton` | Margaret River & Busselton | -33.955 | 115.075 | Representative: Margaret River town centre. Combined destination; Busselton is about 45 km north. No campsite chosen | not in dataset |
+| 30 | `perth` | Perth | -31.952 | 115.861 | Town centre | 2.2 km |
+| 31 | `cervantes` | Cervantes | -30.497 | 115.067 | Town centre | not in dataset |
+| 32 | `geraldton` | Geraldton | -28.774 | 114.615 | Town centre | 1.7 km |
+| 33 | `kalbarri` | Kalbarri | -27.711 | 114.165 | Town centre | 5.0 km |
+| 34 | `monkey-mia` | Monkey Mia | -25.792 | 113.716 | Monkey Mia resort and beach area, Shark Bay | not in dataset |
+| 35 | `carnarvon` | Carnarvon | -24.884 | 113.661 | Town centre | 2.1 km |
+| 36 | `coral-bay` | Coral Bay | -23.142 | 113.770 | Coral Bay settlement | not in dataset |
+| 37 | `exmouth` | Exmouth (town) | -21.931 | 114.123 | Exmouth town centre | 0.0 km |
+| 38 | `cape-range-np` | Cape Range NP | -22.027 | 113.924 | Representative: Milyering Discovery Centre area, west coast of Cape Range NP. Campground not chosen | not in dataset |
+| 39 | `nanutarra-roadhouse` | Nanutarra Roadhouse | -22.544 | 115.497 | Nanutarra Roadhouse, North West Coastal Highway | not in dataset |
+| 40 | `tom-price` | Tom Price | -22.694 | 117.795 | Town centre | 0.2 km |
+| 41 | `karijini-dales` | Karijini (Dales campground) | -22.479 | 118.548 | Dales campground area, Karijini NP | not in dataset |
+| 42 | `port-hedland` | Port Hedland | -20.311 | 118.606 | Town centre | 0.1 km |
+| 43 | `eighty-mile-beach` | Eighty Mile Beach | -19.756 | 120.668 | Eighty Mile Beach caravan park area | not in dataset |
+| 44 | `broome` | Broome | -17.955 | 122.240 | Town centre | 1.2 km |
+| 45 | `derby` | Derby | -17.304 | 123.629 | Town centre | 35.8 km (Natural Earth point is coarse; not used) |
+| 46 | `fitzroy-crossing` | Fitzroy Crossing | -18.196 | 125.567 | Town centre | not in dataset |
+| 47 | `halls-creek` | Halls Creek | -18.225 | 127.669 | Town centre | 11.3 km (Natural Earth point is coarse; not used) |
+| 48 | `kununurra` | Kununurra | -15.773 | 128.739 | Town centre | 0.9 km |
+| 49 | `timber-creek` | Timber Creek | -15.648 | 130.481 | Town centre | not in dataset |
+| 50 | `katherine` | Katherine | -14.465 | 132.264 | Town centre | 0.3 km |
+| 51 | `mataranka` | Mataranka | -14.923 | 133.064 | Town centre | not in dataset |
+| 52 | `daly-waters` | Daly Waters | -16.254 | 133.369 | Town centre | not in dataset |
+| 53 | `tennant-creek` | Tennant Creek | -19.648 | 134.190 | Town centre | 1.1 km |
+| 54 | `barkly-homestead` | Barkly Homestead | -19.711 | 135.828 | Barkly Homestead roadhouse, Barkly Highway | not in dataset |
+| 55 | `mt-isa` | Mt Isa | -20.726 | 139.492 | Town centre | 0.3 km |
+| 56 | `winton` | Winton | -22.389 | 143.038 | Town centre | 1.3 km |
+| 57 | `longreach` | Longreach | -23.442 | 144.249 | Town centre | 0.9 km |
+| 58 | `blackall` | Blackall | -24.424 | 145.465 | Town centre | not in dataset |
+| 59 | `morven` | Morven | -26.416 | 147.112 | Town centre | not in dataset |
+| 60 | `roma` | Roma | -26.570 | 148.787 | Town centre | 1.2 km |
+| 61 | `brisbane-home` | Brisbane (home) | -27.470 | 153.025 | Representative: Brisbane city centre (deliberately not a home address) | 2.0 km |
+
+## Map data and licences
+
+- **Offline outline**: `public/data/australia-states.geojson`, extracted from Natural Earth 1:10m admin-1 states and provinces,
+  coordinates rounded to 0.001°. Natural Earth is public domain: "You may use the maps in any manner, including modifying
+  the content and design, electronic dissemination" (Natural Earth terms, as published in its GitHub repository LICENSE).
+  It is bundled with the app and saved for offline use.
+- **Detailed online map**: OpenStreetMap standard tiles (`https://tile.openstreetmap.org`), © OpenStreetMap contributors.
+  They are shown **only while online**, only for the area you are looking at, and are **never** prefetched or saved by the
+  app for offline use. The OSMF Tile Usage Policy (checked December 2026) says: "Offline use is not permitted on
+  tile.openstreetmap.org" and "Bulk downloading … or offer prefetch features" is prohibited. Browsers may keep their own normal
+  short-term HTTP cache of viewed tiles, which the policy allows. Attribution is always visible on the map.
+- **Free detailed offline maps were not implemented.** A free provider that explicitly allows offline packaging could be added later
+  (for example, self-hosted vector tiles), but nothing in this version claims detailed offline coverage.

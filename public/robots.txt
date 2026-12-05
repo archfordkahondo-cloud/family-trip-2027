@@ -1,0 +1,3 @@
+# Asks well-behaved crawlers not to index this site. It does not control access.
+User-agent: *
+Disallow: /
