@@ -2,25 +2,18 @@ import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDayDM, formatDayLong, formatRange, plural } from '../lib/dates';
 import { TripMap } from '../lib/map';
-import { slideGroups } from '../lib/regions';
+import { presentationSlides, type PresentationSlide } from '../lib/regions';
 import type { TripStats } from '../lib/stats';
 import type { Stop } from '../lib/types';
 import { StatsGrid } from './StatsView';
 import { MustSee, StatusBadge } from './StatusBadge';
-
-type Slide =
-  | { kind: 'title' }
-  | { kind: 'group'; title: string; stops: Stop[] }
-  | { kind: 'stats' };
+import { StopBadges, StopFacts, stopNumClass } from './StopCard';
 
 const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n', 'N']);
 const PREV_KEYS = new Set(['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p', 'P']);
 
 export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: TripStats; onExit: () => void }) {
-  const slides = useMemo<Slide[]>(
-    () => [{ kind: 'title' }, ...slideGroups(stops).map((g) => ({ kind: 'group' as const, title: g.title, stops: g.stops })), { kind: 'stats' }],
-    [stops],
-  );
+  const slides = useMemo<PresentationSlide[]>(() => presentationSlides(stops), [stops]);
   const [i, setI] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const mapEl = useRef<HTMLDivElement>(null);
@@ -93,6 +86,8 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
     const wide = window.innerWidth >= 900;
     const padding: [number, number] = wide ? [60, 60] : [30, 30];
     if (slide.kind === 'group') m.showGroup(slide.stops.map((s) => s.id), { padding });
+    else if (slide.kind === 'stop') m.showStop(slide.stop.id, { padding });
+    else if (slide.kind === 'depart') m.showDeparture({ padding });
     else m.showGroup(null, { padding });
   }, [slide]);
 
@@ -117,6 +112,44 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
               <p className="pres-sub">{formatDayLong(stats.firstDay)} → {formatDayLong(stats.lastDay)}</p>
             )}
             <StatsGrid stats={stats} large />
+          </div>
+        )}
+        {slide.kind === 'depart' && (
+          <div className="pres-depart">
+            <div className="pres-kicker">The start</div>
+            <h2><span className="stop-num num-home pres-num" aria-hidden="true">⌂</span> Leaving home</h2>
+            <p className="pres-sub">
+              {slide.home.place.replace(/\s*\(home\)\s*$/i, '')}
+              {slide.first.startDay != null && <> · {formatDayLong(slide.first.startDay)}</>}
+            </p>
+            <dl className="facts pres-facts">
+              <dt>First stop</dt>
+              <dd>{slide.first.place}</dd>
+              <dt>First drive</dt>
+              <dd>
+                {slide.first.driveKm != null ? `${slide.first.driveKm.toLocaleString('en-AU')} km` : '—'}
+                {slide.first.driveHrs != null && <> · about {slide.first.driveHrs} h driving</>}
+              </dd>
+              <dt>Away for</dt>
+              <dd>{plural(stats.totalNights, 'night')} · {stats.overnightStops} overnight stops</dd>
+              {stats.lastDay != null && (<><dt>Home again</dt><dd>{formatDayLong(stats.lastDay)}</dd></>)}
+            </dl>
+          </div>
+        )}
+        {slide.kind === 'stop' && (
+          <div className="pres-stop">
+            <div className="pres-kicker">{slide.groupTitle} · {slide.pos} of {slide.count}</div>
+            <h2>
+              <span className={`${stopNumClass(slide.stop)} pres-num`} aria-hidden="true">{slide.stop.index}</span>{' '}
+              {slide.stop.place} <MustSee stop={slide.stop} />
+            </h2>
+            <p className="pres-sub">
+              Stop {slide.stop.index} · {formatRange(slide.stop.startDay, slide.stop.endDay)} · {plural(slide.stop.nights, 'night')}
+            </p>
+            <StopBadges stop={slide.stop} />
+            <div className="pres-facts">
+              <StopFacts stop={slide.stop} showIssues={false} />
+            </div>
           </div>
         )}
         {slide.kind === 'group' && (

@@ -4,7 +4,7 @@ import { groupBookings, parseReminder, reminderState } from '../src/lib/bookings
 import { parseTripCsv, estimateDriveHours } from '../src/lib/csv';
 import { parseIsoDate, todayDay } from '../src/lib/dates';
 import { loadTrip, readSaved, STORAGE_KEY, type Deps } from '../src/lib/load';
-import { slideGroups } from '../src/lib/regions';
+import { presentationSlides, slideGroups } from '../src/lib/regions';
 import { tripStats } from '../src/lib/stats';
 import { whereAreWe } from '../src/lib/today';
 
@@ -165,6 +165,21 @@ describe('booking reminders', () => {
     expect(g.exact.map((x) => x.stop.id)).toEqual(['cape-range-np', 'karijini-dales']);
     expect(g.month.map((x) => x.stop.id)).toEqual(['melbourne', 'echuca', 'swan-hill', 'mildura', 'wilpena-pound', 'perth', 'kununurra']);
     expect(g.booked.map((s) => s.id)).toEqual(['lucky-bay']);
+  });
+});
+
+describe('presentation slides', () => {
+  it('goes title, leaving home, one slide per main-trip stop, NT & home combined, stats', () => {
+    const slides = presentationSlides(stops);
+    expect(slides).toHaveLength(52);
+    expect(slides[0].kind).toBe('title');
+    expect(slides[1]).toMatchObject({ kind: 'depart', home: { id: 'brisbane-home' }, first: { id: 'moree' } });
+    const perStop = slides.filter((s) => s.kind === 'stop');
+    expect(perStop.map((s) => s.kind === 'stop' && s.stop.index)).toEqual(Array.from({ length: 48 }, (_, i) => i + 1));
+    expect(slides[2]).toMatchObject({ kind: 'stop', groupTitle: 'NSW & Victoria', pos: 1, count: 7 });
+    expect(slides[50]).toMatchObject({ kind: 'group', title: 'NT & home' });
+    expect(slides[50].kind === 'group' && slides[50].stops.map((s) => s.id)).toEqual(stops.slice(48).map((s) => s.id));
+    expect(slides[51].kind).toBe('stats');
   });
 });
 

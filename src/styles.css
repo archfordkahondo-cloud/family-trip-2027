@@ -269,6 +269,12 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .pres-stop-name { font-weight: 700; }
 .pres-stop-sub { color: var(--ink-2); font-size: 0.85em; }
 .pres-stops .badge { font-size: 0.7em; }
+.pres-num { vertical-align: 0.15em; min-width: 1.6em; height: 1.6em; font-size: 0.55em; margin-right: 0.15em; }
+.pres-stop .stop-card-badges { font-size: clamp(1rem, 1.3vw, 1.4rem); }
+.pres-stop .stop-card-badges .badge { font-size: 0.8em; }
+.pres-facts.facts, .pres-facts .facts { font-size: clamp(1rem, 1.45vw, 1.5rem); grid-template-columns: minmax(7rem, 11em) 1fr; gap: 0.5rem 1rem; }
+.pres-facts .facts dt, .pres-facts.facts dt { font-size: 0.85em; }
+.pres-facts .fine { font-size: 0.7em; }
 .pres-stops.compact li { font-size: clamp(0.95rem, 1.2vw, 1.2rem); padding: 0.28rem 0; }
 .stats-grid.large .stat-value { font-size: clamp(1.8rem, 3.5vw, 3.4rem); }
 .stats-grid.large .stat-label { font-size: clamp(0.9rem, 1.3vw, 1.3rem); }
@@ -298,4 +304,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 }
 @media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
   .pres-controls { right: auto; left: 14px; }
+}
+@media (max-width: 599px) {
+  .pres-facts.facts, .pres-facts .facts { grid-template-columns: 6.5rem 1fr; gap: 0.35rem 0.7rem; }
 }

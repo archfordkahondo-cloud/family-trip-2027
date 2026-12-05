@@ -45,3 +45,37 @@ export function regionRuns(stops: Stop[]): StopGroup[] {
   }
   return out;
 }
+
+/** Slide groups shown as one combined slide instead of one slide per stop (the run home). */
+export const COMBINED_SLIDE_GROUPS = ['NT & home'];
+
+export type PresentationSlide =
+  | { kind: 'title' }
+  | { kind: 'depart'; home: Stop; first: Stop }
+  | { kind: 'stop'; stop: Stop; groupTitle: string; pos: number; count: number }
+  | { kind: 'group'; title: string; stops: Stop[] }
+  | { kind: 'stats' };
+
+/**
+ * Title, leaving home, then one slide per stop for the main trip, one combined
+ * slide for each group in COMBINED_SLIDE_GROUPS, and a final stats slide.
+ */
+export function presentationSlides(stops: Stop[]): PresentationSlide[] {
+  const slides: PresentationSlide[] = [{ kind: 'title' }];
+  const home = stops.find((s) => s.isHome);
+  const first = stops.find((s) => !s.isHome);
+  if (home && first) slides.push({ kind: 'depart', home, first });
+  for (const g of slideGroups(stops)) {
+    if (COMBINED_SLIDE_GROUPS.includes(g.title)) {
+      slides.push({ kind: 'group', title: g.title, stops: g.stops });
+      continue;
+    }
+    const legs = g.stops.filter((s) => !s.isHome);
+    legs.forEach((stop, i) => slides.push({ kind: 'stop', stop, groupTitle: g.title, pos: i + 1, count: legs.length }));
+    // A home row in a per-stop group still gets shown, as a combined slide.
+    const homes = g.stops.filter((s) => s.isHome);
+    if (homes.length) slides.push({ kind: 'group', title: 'Home', stops: homes });
+  }
+  slides.push({ kind: 'stats' });
+  return slides;
+}

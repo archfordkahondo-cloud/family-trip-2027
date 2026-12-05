@@ -19,6 +19,9 @@ function check(name, ok, detail = '') {
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
 // Detailed OSM tiles are not reachable from the test sandbox; block them so only the bundled outline is used.
 const blockTiles = (ctx) => ctx.route(/tile\.openstreetmap\.org/, (r) => r.abort());
+// Most checks use the bundled template, whatever Sheet the real config.json points to.
+const useTemplate = (ctx) =>
+  ctx.route('**/family-trip-2027/config.json', (r) => r.fulfill({ contentType: 'application/json', body: '{"sheetCsvUrl": ""}' }));
 
 async function rowCountText(page) {
   return (await page.locator('.stop-list > p.muted').first().textContent()) || '';
@@ -41,6 +44,7 @@ async function swipe(page, selector, dx) {
   {
     const ctx = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
     await blockTiles(ctx);
+    await useTemplate(ctx);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`phone: ${e.message}`));
     await page.goto(BASE);
@@ -106,18 +110,22 @@ async function swipe(page, selector, dx) {
     // Presentation on phone
     await page.click('text=▶ Present');
     await page.waitForSelector('.presentation');
-    check('present (phone): opens on title slide', (await page.locator('.pres-count').textContent()).trim() === '1 / 11');
+    check('present (phone): opens on title slide', (await page.locator('.pres-count').textContent()).trim() === '1 / 52');
     await page.waitForTimeout(800);
     await shot(page, '06-phone-present-title');
     await swipe(page, '.presentation', -150);
     await page.waitForTimeout(300);
-    check('present (phone): swipe left = next', (await page.locator('.pres-count').textContent()).trim() === '2 / 11');
+    check('present (phone): swipe left = next (leaving home)', (await page.locator('.pres-count').textContent()).trim() === '2 / 52' && (await page.locator('.pres-depart h2').textContent()).includes('Leaving home'));
     await swipe(page, '.presentation', 150);
     await page.waitForTimeout(300);
-    check('present (phone): swipe right = previous', (await page.locator('.pres-count').textContent()).trim() === '1 / 11');
+    check('present (phone): swipe right = previous', (await page.locator('.pres-count').textContent()).trim() === '1 / 52');
+    await page.click('.pres-btn[aria-label="Next slide"]');
+    await page.waitForTimeout(400);
+    await shot(page, '06b-phone-present-depart');
     await page.click('.pres-btn[aria-label="Next slide"]');
     await page.waitForTimeout(2500);
-    await shot(page, '07-phone-present-region');
+    check('present (phone): stop slide shows card details', /Moree/.test(await page.locator('.pres-stop h2').textContent()) && (await page.locator('.pres-stop .facts').textContent()).includes('470 km'));
+    await shot(page, '07-phone-present-stop');
     await page.click('.pres-exit');
     check('present (phone): exit button closes', (await page.locator('.presentation').count()) === 0);
     await ctx.close();
@@ -127,6 +135,7 @@ async function swipe(page, selector, dx) {
   {
     const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, serviceWorkers: 'block' });
     await blockTiles(ctx);
+    await useTemplate(ctx);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`tv: ${e.message}`));
     await page.goto(BASE);
@@ -140,25 +149,41 @@ async function swipe(page, selector, dx) {
     await page.waitForSelector('.presentation');
     await page.waitForTimeout(3000);
     await shot(page, '12-tv-title');
-    const titles = [];
-    for (const key of ['ArrowRight', 'PageDown', ' ', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']) {
-      await page.keyboard.press(key);
-      await page.waitForTimeout(150);
-      titles.push((await page.locator('.pres-group h2').textContent().catch(() => '')) || '');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(2200);
+    check('present (tv): slide 2 is leaving home', (await page.locator('.pres-depart').textContent()).includes('Leaving home') &&
+      (await page.locator('.pres-depart').textContent()).includes('Moree'));
+    check('present (tv): home marker highlighted on departure', (await page.locator('.presentation .pin-home.pin-selected').count()) === 1);
+    await shot(page, '12b-tv-depart');
+    const seen = [];
+    for (let k = 0; k < 48; k++) {
+      await page.keyboard.press(k % 3 === 0 ? 'ArrowRight' : k % 3 === 1 ? 'PageDown' : ' ');
+      await page.waitForTimeout(60);
+      seen.push(((await page.locator('.pres-stop h2').textContent().catch(() => '')) || '').replace(/[★\s]+$/, '').trim());
     }
-    check('present (tv): arrow/PageDown/space advance through 9 region slides', titles.join('|') ===
-      'NSW & Victoria|South Australia|Nullarbor|South-west WA|Perth|Coral Coast & Ningaloo|Pilbara & Karijini|Broome & Kimberley|NT & home', titles.join('|'));
+    check('present (tv): one slide per stop for stops 1–48', seen[0].startsWith('1 Moree') && seen[21].startsWith('22 Lucky Bay') && seen[47].startsWith('48 Kununurra') && seen.length === 48, `${seen[0]} … ${seen[47]}`);
+    await page.waitForTimeout(2500);
+    await shot(page, '13-tv-stop-kununurra');
+    check('present (tv): stop slide has card facts', (await page.locator('.pres-stop .facts').textContent()).includes('Dec 2026') && (await page.locator('.pres-stop').textContent()).includes('Broome & Kimberley · 5 of 5'));
+    check('present (tv): current stop highlighted on map', (await page.locator('.presentation .pin-selected').count()) === 1);
+    // Back to Lucky Bay to check the card details there.
+    for (let k = 0; k < 26; k++) await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(2600);
+    check('present (tv): Lucky Bay slide shows No work and Booked', /No work/.test(await page.locator('.pres-stop').textContent()) && /Booked/.test(await page.locator('.pres-stop').textContent()));
+    await shot(page, '13b-tv-stop-luckybay');
+    for (let k = 0; k < 27; k++) await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(2800);
-    await shot(page, '13-tv-region-nt');
+    check('present (tv): NT & home kept as one combined slide', (await page.locator('.pres-group h2').textContent()) === 'NT & home' && (await page.locator('.pres-stops li').count()) === 13);
+    await shot(page, '13c-tv-region-nt');
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(400);
     check('present (tv): final stats slide', (await page.locator('.pres-stats h2').textContent()) === 'The trip in numbers');
     await page.waitForTimeout(2500);
     await shot(page, '14-tv-stats');
     await page.keyboard.press('PageUp');
-    check('present (tv): PageUp goes back', (await page.locator('.pres-count').textContent()).trim() === '10 / 11');
+    check('present (tv): PageUp goes back', (await page.locator('.pres-count').textContent()).trim() === '51 / 52');
     await page.keyboard.press('Home');
-    check('present (tv): Home key to title', (await page.locator('.pres-count').textContent()).trim() === '1 / 11');
+    check('present (tv): Home key to title', (await page.locator('.pres-count').textContent()).trim() === '1 / 52');
     check('present (tv): map attribution visible', await page.locator('.presentation .leaflet-control-attribution').isVisible());
     await page.keyboard.press('Escape');
     check('present (tv): Escape exits', (await page.locator('.presentation').count()) === 0);
@@ -169,17 +194,20 @@ async function swipe(page, selector, dx) {
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
     await blockTiles(ctx);
+    await useTemplate(ctx);
     const page = await ctx.newPage();
     await page.goto(BASE);
     await page.waitForSelector('.stop-row');
     await page.click('text=▶ Present');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(150);
     const pts = await page.evaluate(() => {
       const p = [...document.querySelectorAll('.presentation .leaflet-overlay-pane path')].map((x) => x.getAttribute('d') || '');
       return p.map((d) => (d.match(/L/g) || []).length);
     });
-    check('reduced motion: region route drawn immediately', pts.some((n) => n >= 6), JSON.stringify(pts));
+    check('reduced motion: route to the stop drawn immediately', pts.some((n) => n >= 2), JSON.stringify(pts));
     await ctx.close();
   }
 
@@ -235,6 +263,7 @@ async function swipe(page, selector, dx) {
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     await blockTiles(ctx);
+    await useTemplate(ctx);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`offline: ${e.message}`));
     await page.goto(BASE);
@@ -283,7 +312,7 @@ async function swipe(page, selector, dx) {
     await page.click('text=▶ Present');
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(2500);
-    check('offline: presentation works', (await page.locator('.pres-group h2').textContent()) === 'NSW & Victoria');
+    check('offline: presentation works', (await page.locator('.pres-depart h2').textContent()).includes('Leaving home'));
     await shot(page, '31-offline-presentation');
     await page.keyboard.press('Escape');
 
