@@ -59,6 +59,12 @@ export function StopFacts({ stop, showIssues = true }: { stop: Stop; showIssues?
         <dt>Cost estimate</dt>
         <dd>{stop.cost != null ? `$${stop.cost.toLocaleString('en-AU')}` : <span className="muted">Not set</span>}</dd>
         {stop.joining && (<><dt>Joining us</dt><dd>{stop.joining}</dd></>)}
+        {stop.dayTrips.length > 0 && (
+          <>
+            <dt>Day trips</dt>
+            <dd>{stop.dayTrips.map((t) => t.name).join(', ')} <span className="fine">(cars only, caravans stay at camp)</span></dd>
+          </>
+        )}
         {stop.workDays && (<><dt>Work days</dt><dd>{stop.workDays}</dd></>)}
       </dl>
       {showIssues && stop.issues.length > 0 && (

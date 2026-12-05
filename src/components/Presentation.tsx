@@ -8,6 +8,19 @@ import type { Stop } from '../lib/types';
 import { StatsGrid } from './StatsView';
 import { MustSee, StatusBadge } from './StatusBadge';
 import { StopBadges, StopFacts, stopNumClass } from './StopCard';
+import { travelsWithParents } from '../lib/convoy';
+import { rigSvg, type Rig } from '../lib/vehicles';
+
+function Convoy({ rigs, text }: { rigs: Rig[]; text: string }) {
+  return (
+    <div className="pres-convoy">
+      <span className="pres-convoy-icons" aria-hidden="true">
+        {[...rigs].reverse().map((r, k) => <span key={k} dangerouslySetInnerHTML={{ __html: rigSvg(r, false, 0.8) }} />)}
+      </span>
+      <span>{text}</span>
+    </div>
+  );
+}
 
 const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n', 'N']);
 const PREV_KEYS = new Set(['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p', 'P']);
@@ -19,6 +32,11 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<TripMap | null>(null);
   const slide = slides[Math.min(i, slides.length - 1)];
+  const home = stops.find((s) => s.isHome) ?? null;
+  const prevOf = (stop: Stop) => {
+    const k = stops.findIndex((s) => s.id === stop.id);
+    return k > 0 ? stops[k - 1] : home;
+  };
 
   const go = useCallback((d: number) => setI((x) => Math.max(0, Math.min(slides.length - 1, x + d))), [slides.length]);
 
@@ -122,6 +140,7 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
               {slide.home.place.replace(/\s*\(home\)\s*$/i, '')}
               {slide.first.startDay != null && <> · {formatDayLong(slide.first.startDay)}</>}
             </p>
+            <Convoy rigs={['ute-van']} text="Our D-Max and van, hitched up and ready" />
             <dl className="facts pres-facts">
               <dt>First stop</dt>
               <dd>{slide.first.place}</dd>
@@ -147,6 +166,17 @@ export function Presentation({ stops, stats, onExit }: { stops: Stop[]; stats: T
               Stop {slide.stop.index} · {formatRange(slide.stop.startDay, slide.stop.endDay)} · {plural(slide.stop.nights, 'night')}
             </p>
             <StopBadges stop={slide.stop} />
+            {travelsWithParents(prevOf(slide.stop), slide.stop) ? (
+              <Convoy rigs={['ute-van', 'suv-van']} text="Our D-Max and van, with Lauren’s parents’ MU-X and van following" />
+            ) : (
+              <Convoy rigs={['ute-van']} text={slide.stop.joining && /lauren/i.test(slide.stop.joining) ? 'Our D-Max and van (Lauren’s parents meet us here)' : 'Our D-Max and van'} />
+            )}
+            {slide.stop.dayTrips.some((t) => t.lat != null) && (
+              <Convoy
+                rigs={travelsWithParents(prevOf(slide.stop), slide.stop) ? ['ute', 'suv'] : ['ute']}
+                text={`Day trip${slide.stop.dayTrips.length > 1 ? 's' : ''} without the vans: ${slide.stop.dayTrips.map((t) => t.name).join(', ')}`}
+              />
+            )}
             <div className="pres-facts">
               <StopFacts stop={slide.stop} showIssues={false} />
             </div>

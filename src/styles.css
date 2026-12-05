@@ -275,6 +275,16 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .pres-facts.facts, .pres-facts .facts { font-size: clamp(1rem, 1.45vw, 1.5rem); grid-template-columns: minmax(7rem, 11em) 1fr; gap: 0.5rem 1rem; }
 .pres-facts .facts dt, .pres-facts.facts dt { font-size: 0.85em; }
 .pres-facts .fine { font-size: 0.7em; }
+.rig { background: none; border: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.rig svg { display: block; }
+.trip-flag-wrap { background: none; border: none; }
+.trip-flag {
+  position: absolute; left: -6px; bottom: 0; white-space: nowrap; background: var(--olive); color: #fff; font-weight: 700;
+  font-size: 12px; padding: 2px 7px; border-radius: 4px 4px 4px 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.pres-convoy { display: flex; align-items: center; gap: 0.6rem; margin: 0.35rem 0 0.6rem; font-size: clamp(0.9rem, 1.2vw, 1.2rem); color: var(--ink-2); }
+.pres-convoy-icons { display: inline-flex; gap: 4px; flex-shrink: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
+.pres-convoy-icons svg { display: block; }
 .pres-stops.compact li { font-size: clamp(0.95rem, 1.2vw, 1.2rem); padding: 0.28rem 0; }
 .stats-grid.large .stat-value { font-size: clamp(1.8rem, 3.5vw, 3.4rem); }
 .stats-grid.large .stat-label { font-size: clamp(0.9rem, 1.3vw, 1.3rem); }

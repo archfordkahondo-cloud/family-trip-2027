@@ -103,7 +103,8 @@ No Google API keys, service accounts or the Sheet's normal editing link are need
 | **Set a booking reminder** | Type it in `book_by`: `Now`, a month such as `Feb 2027`, a date such as `15 Feb 2027`, or a date and time with a zone such as `5 Jan 2027 12pm AEST`. |
 | **Edit work days** | Type anything in `work_days`, e.g. `Tue–Thu`, `Mon, Wed`, `No work`, `Half day`. |
 | **Tick off a must-see** | Set `visited` to `Y`. (`must_see` = `Y` makes a stop a must-see.) |
-| **Add an estimate or who's joining** | Fill `cost_est_aud` (numbers only, e.g. `450`), `joining`, `highlights` or `notes`. |
+| **Add a day trip** | In `day_trips`, write the place and its coordinates in brackets, e.g. `Wolfe Creek Crater (-19.172, 127.795)`. Separate several with `;`, e.g. `Windjana Gorge (-17.410, 124.937); Tunnel Creek (-17.611, 125.148)`. In presentation mode the cars drive there and back without the caravans. A place without coordinates is listed but not drawn. |
+| **Add an estimate or who's joining** | Fill `cost_est_aud` (numbers only, e.g. `450`), `joining`, `highlights` or `notes`. Writing `Lauren's parents` in `joining` on two stops in a row makes their MU-X and van tow with ours on that leg in presentation mode. |
 
 Keep the header row exactly as it is. Columns can't be renamed, but you can add extra columns to the right and the app
 will ignore them.
@@ -133,16 +134,23 @@ map with the route line and every numbered stop.
 2. Slides:
    - the title slide with the whole route
    - **Leaving home**: Brisbane, the departure date and the first drive
-   - **one slide per stop** from Moree to Kununurra (stops 1–48). The map flies to the stop, the leg from the previous stop
-     draws in, and the panel shows the same details as tapping that stop's number.
-   - **NT & home** as one slide covering the run home from Timber Creek to Brisbane
+   - **one slide per stop** from Moree to Kununurra (stops 1–48). The map flies to the stop, then our white D-Max towing
+     the caravan drives the leg in from the previous stop, drawing the route behind it. The panel shows the same details
+     as tapping that stop's number.
+     - When Lauren's parents are with us at both ends of a leg (from Echuca to Kununurra, going by the `joining` column),
+       their white MU-X and caravan follow ours in single file.
+     - At a stop with day trips (for example Derby: Windjana Gorge and Tunnel Creek), the caravans stay parked and only
+       the cars drive out to each place and back, on a dotted green line.
+   - **NT & home** as one slide covering the run home from Timber Creek to Brisbane, with our D-Max and van driving the
+     whole way
    - a trip-in-numbers slide
 3. Next slide: **→**, **↓**, **Page Down**, **Space** or a presentation clicker. Back: **←**, **↑** or **Page Up**.
    **Home** and **End** jump to the first and last slides. On a phone or tablet, swipe left or right. You can also use the
    on-screen ‹ › buttons.
 4. Exit with **Esc** or the **✕ Exit** button (top right).
 
-If your device is set to reduce motion, the map jumps instead of flying and the route appears without animation.
+If your device is set to reduce motion, the map jumps instead of flying, the route appears without animation, and the
+vehicles are shown parked at each stop.
 
 ## 6. Good to know
 

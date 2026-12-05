@@ -190,6 +190,73 @@ async function swipe(page, selector, dx) {
     await ctx.close();
   }
 
+
+  // ---------- 2b. Vehicles: D-Max + van, convoy with the MU-X, cars-only day trips ----------
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, serviceWorkers: 'block' });
+    await blockTiles(ctx);
+    await useTemplate(ctx);
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(`vehicles: ${e.message}`));
+    await page.goto(BASE);
+    await page.waitForSelector('.stop-row');
+    await page.click('text=▶ Present');
+    await page.waitForSelector('.presentation');
+    const goTo = async (n) => {
+      await page.keyboard.press('Home');
+      for (let k = 1; k < n; k++) await page.keyboard.press('ArrowRight');
+    };
+    const rigs = () => page.locator('.presentation .rig svg').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+    const rigX = () => page.locator('.presentation .rig').first().evaluate((e) => e.getBoundingClientRect().x);
+
+    await goTo(2);
+    await page.waitForTimeout(2600);
+    let r = await rigs();
+    check('vehicles: leaving home shows our D-Max towing the van', r.length === 1 && /D-Max towing/.test(r[0]), JSON.stringify(r));
+    check('vehicles: depart panel says D-Max and van', (await page.locator('.pres-depart .pres-convoy').textContent()).includes('D-Max'));
+
+    await goTo(4); // stop 2 Narrabri: solo leg
+    await page.waitForTimeout(2000);
+    r = await rigs();
+    check('vehicles: solo leg shows one rig', r.length === 1 && /D-Max towing/.test(r[0]), JSON.stringify(r));
+    const x1 = await rigX();
+    await page.waitForTimeout(900);
+    const x2 = await rigX();
+    check('vehicles: rig moves along the leg', Math.abs(x2 - x1) > 3, `${x1} → ${x2}`);
+
+    await goTo(8); // stop 6 Swan Hill: towing together
+    await page.waitForTimeout(2300);
+    r = await rigs();
+    check('vehicles: convoy leg shows D-Max and MU-X, both towing', r.length === 2 && r.some((x) => /D-Max towing/.test(x)) && r.some((x) => /MU-X towing/.test(x)), JSON.stringify(r));
+    check('vehicles: convoy panel mentions the MU-X following', (await page.locator('.pres-stop .pres-convoy').first().textContent()).includes('MU-X'));
+    await shot(page, '12c-tv-convoy-swanhill');
+
+    await goTo(47); // stop 45 Derby: day trips
+    await page.waitForFunction(() => [...document.querySelectorAll('.presentation .rig svg')].some((e) => e.getAttribute('aria-label') === 'Caravan, parked'), null, { timeout: 12000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+    r = await rigs();
+    const flags = await page.locator('.presentation .trip-flag').allTextContents();
+    check('vehicles: Derby day-trip flags shown', flags.some((f) => f.includes('Windjana')) && flags.some((f) => f.includes('Tunnel Creek')), JSON.stringify(flags));
+    check('vehicles: day trip shows the car without the van, van parked', r.includes('Our white D-Max') && r.includes('Caravan, parked') && !r.some((x) => /towing/.test(x)), JSON.stringify(r));
+    check('vehicles: day-trip panel line', (await page.locator('.pres-stop').textContent()).includes('Day trips without the vans: Windjana Gorge, Tunnel Creek'));
+    await shot(page, '12d-tv-daytrip-derby');
+    await page.waitForTimeout(5000);
+    r = await rigs();
+    check('vehicles: after the day trip, both cars are hitched back up', r.length === 2 && r.every((x) => /towing/.test(x)), JSON.stringify(r));
+    check('vehicles: day-trip line stays drawn', (await page.locator('.presentation path[stroke="#5f6d32"]').count()) >= 1);
+
+    await goTo(50); // Kununurra: Lauren's parents still towing with us
+    await page.waitForTimeout(6000);
+    r = await rigs();
+    check('vehicles: Kununurra leg ends with both rigs', r.length === 2, JSON.stringify(r));
+    await goTo(51); // NT & home: solo
+    await page.waitForTimeout(3000);
+    r = await rigs();
+    check('vehicles: run home is just us', r.length === 1 && /D-Max towing/.test(r[0]), JSON.stringify(r));
+    await shot(page, '12e-tv-nt-home');
+    await ctx.close();
+  }
+
   // ---------- 3. Reduced motion ----------
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
@@ -208,6 +275,7 @@ async function swipe(page, selector, dx) {
       return p.map((d) => (d.match(/L/g) || []).length);
     });
     check('reduced motion: route to the stop drawn immediately', pts.some((n) => n >= 2), JSON.stringify(pts));
+    check('reduced motion: rig parked at the stop', (await page.locator('.presentation .rig').count()) === 1);
     await ctx.close();
   }
 
