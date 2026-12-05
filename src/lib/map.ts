@@ -147,9 +147,19 @@ export class TripMap {
       m.addTo(this.map);
       this.markers.set(s.id, m);
     }
-    const line = this.located().map((s) => L.latLng(s.lat!, s.lng!));
-    this.route.setLatLngs(line);
+    this.route.setLatLngs(this.pathLatLngs());
     this.routeBase.setLatLngs([]);
+  }
+
+  /** Stops in route order. When there is a home row, the trip starts there too (leaving home). */
+  private pathStops(): Stop[] {
+    const located = this.located();
+    const home = located.find((s) => s.isHome);
+    return home && located[0] !== home ? [home, ...located] : located;
+  }
+
+  private pathLatLngs(stops = this.pathStops()): L.LatLng[] {
+    return stops.map((s) => L.latLng(s.lat!, s.lng!));
   }
 
   private icon(s: Stop) {
@@ -201,60 +211,104 @@ export class TripMap {
     this.map.invalidateSize();
   }
 
-  /**
-   * Presentation: frame a set of stops, show the whole route faintly, and draw
-   * the route from the previous stop through this group's stops.
-   */
-  showGroup(groupIds: string[] | null, opts: { padding?: L.PointExpression } = {}) {
-    cancelAnimationFrame(this.anim);
-    const all = this.located();
-    const reduced = prefersReducedMotion();
-    const padding = opts.padding ?? [40, 40];
-    this.focusIds = groupIds ? new Set(groupIds) : null;
-    this.refreshIcons();
-
-    let segment: Stop[];
-    if (!groupIds) {
-      segment = all;
-    } else {
-      const idx = all.map((s, i) => (groupIds.includes(s.id) ? i : -1)).filter((i) => i >= 0);
-      if (!idx.length) {
-        this.routeBase.setLatLngs(all.map((s) => L.latLng(s.lat!, s.lng!)));
-        this.route.setLatLngs([]);
-        return;
-      }
-      const from = Math.max(0, idx[0] - 1);
-      segment = all.slice(from, idx[idx.length - 1] + 1);
-    }
-    this.routeBase.setLatLngs(all.map((s) => L.latLng(s.lat!, s.lng!)));
-    const pts = segment.map((s) => L.latLng(s.lat!, s.lng!));
-    const frame = groupIds ? all.filter((s) => groupIds.includes(s.id)).map((s) => L.latLng(s.lat!, s.lng!)) : pts;
-    const bounds = frame.length ? L.latLngBounds(frame).pad(frame.length === 1 ? 0.6 : 0.15) : AU_BOUNDS;
-    if (frame.length === 1) bounds.extend(L.latLngBounds([frame[0].lat - 2, frame[0].lng - 2], [frame[0].lat + 2, frame[0].lng + 2]));
-
-    if (reduced) {
-      this.map.fitBounds(bounds, { padding, animate: false, maxZoom: 9 });
-      this.route.setLatLngs(pts);
-      return;
-    }
-    this.map.flyToBounds(bounds, { padding, duration: 1.2, maxZoom: 9 });
-    this.animateLine(pts, groupIds ? 1600 : 2600, 900);
+  private frame(bounds: L.LatLngBounds, padding: L.PointExpression, maxZoom: number) {
+    if (prefersReducedMotion()) this.map.fitBounds(bounds, { padding, animate: false, maxZoom });
+    else this.map.flyToBounds(bounds, { padding, duration: 1.2, maxZoom });
   }
 
-  private animateLine(pts: L.LatLng[], duration: number, delay: number) {
-    this.route.setLatLngs(pts.slice(0, 1));
-    if (pts.length < 2) {
+  private setFocus(ids: string[] | null, selected: string | null) {
+    cancelAnimationFrame(this.anim);
+    this.focusIds = ids ? new Set(ids) : null;
+    this.selected = selected;
+    this.refreshIcons();
+  }
+
+  /** Presentation: the home marker before the trip starts. */
+  showDeparture(opts: { padding?: L.PointExpression } = {}) {
+    const path = this.pathStops();
+    const home = path.find((s) => s.isHome);
+    if (!home) return;
+    this.setFocus([home.id], home.id);
+    this.routeBase.setLatLngs(this.pathLatLngs(path));
+    this.route.setLatLngs([]);
+    const c = L.latLng(home.lat!, home.lng!);
+    this.frame(L.latLngBounds([c.lat - 2.5, c.lng - 3], [c.lat + 2.5, c.lng + 3]), opts.padding ?? [40, 40], 7);
+  }
+
+  /**
+   * Presentation: one stop. The route travelled so far is drawn at once and the
+   * leg from the previous stop draws in; the map frames that leg.
+   */
+  showStop(id: string, opts: { padding?: L.PointExpression } = {}) {
+    const path = this.pathStops();
+    const i = path.findIndex((s, k) => k > 0 && s.id === id);
+    const at = i >= 0 ? i : path.findIndex((s) => s.id === id);
+    if (at < 0) return;
+    this.setFocus(path.slice(0, at + 1).map((s) => s.id), id);
+    const pts = this.pathLatLngs(path);
+    this.routeBase.setLatLngs(pts);
+    const leg = pts.slice(Math.max(0, at - 1), at + 1);
+    const b = L.latLngBounds(leg);
+    const c = pts[at];
+    b.extend(L.latLngBounds([c.lat - 1.2, c.lng - 1.5], [c.lat + 1.2, c.lng + 1.5]));
+    this.frame(b.pad(0.15), opts.padding ?? [40, 40], 8);
+    const drawn = pts.slice(0, at + 1);
+    if (prefersReducedMotion() || at === 0) this.route.setLatLngs(drawn);
+    else this.animateLine(drawn, 1100, 900, at - 1);
+  }
+
+  /**
+   * Presentation: frame a set of stops (or the whole trip when null), show the
+   * whole route faintly, and draw the route from the previous stop through them.
+   */
+  showGroup(groupIds: string[] | null, opts: { padding?: L.PointExpression } = {}) {
+    const path = this.pathStops();
+    const pts = this.pathLatLngs(path);
+    const padding = opts.padding ?? [40, 40];
+    this.setFocus(groupIds, null);
+    this.routeBase.setLatLngs(pts);
+
+    if (!groupIds) {
+      this.frame(pts.length ? L.latLngBounds(pts) : AU_BOUNDS, padding, 9);
+      if (prefersReducedMotion()) this.route.setLatLngs(pts);
+      else this.animateLine(pts, 2600, 900);
+      return;
+    }
+    const idx = path.map((s, k) => (k > 0 && groupIds.includes(s.id) ? k : -1)).filter((k) => k >= 0);
+    if (!idx.length) {
+      this.route.setLatLngs([]);
+      return;
+    }
+    const from = idx[0] - 1;
+    const to = idx[idx.length - 1];
+    const frame = idx.map((k) => pts[k]);
+    const bounds = L.latLngBounds(frame).pad(frame.length === 1 ? 0.6 : 0.15);
+    if (frame.length === 1) bounds.extend(L.latLngBounds([frame[0].lat - 2, frame[0].lng - 2], [frame[0].lat + 2, frame[0].lng + 2]));
+    this.frame(bounds, padding, 9);
+    // The trip so far is drawn at once; this group's part draws in.
+    const drawn = pts.slice(0, to + 1);
+    if (prefersReducedMotion()) this.route.setLatLngs(drawn);
+    else this.animateLine(drawn, 1600, 900, Math.max(0, from));
+  }
+
+  /** Draw `pts` with points up to `fromIndex` shown at once and the rest animated in. */
+  private animateLine(pts: L.LatLng[], duration: number, delay: number, fromIndex = 0) {
+    cancelAnimationFrame(this.anim);
+    const startAt = Math.min(Math.max(0, fromIndex), pts.length - 1);
+    this.route.setLatLngs(pts.slice(0, startAt + 1));
+    if (pts.length - startAt < 2) {
       this.route.setLatLngs(pts);
       return;
     }
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i - 1].distanceTo(pts[i]));
-    const total = cum[cum.length - 1] || 1;
+    const base = cum[startAt];
+    const total = cum[cum.length - 1] - base || 1;
     const start = performance.now() + delay;
     const step = (t: number) => {
       const p = Math.min(1, Math.max(0, (t - start) / duration));
-      const d = p * total;
-      let i = 1;
+      const d = base + p * total;
+      let i = startAt + 1;
       while (i < pts.length && cum[i] < d) i++;
       const out = pts.slice(0, i);
       if (i < pts.length) {

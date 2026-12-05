@@ -130,9 +130,13 @@ map with the route line and every numbered stop.
 ## 5. Presentation mode (laptop or TV)
 
 1. Open the app on the laptop (connected to the TV) and press **▶ Present**. It goes full screen.
-2. Slides: the title slide with the whole route, then NSW & Victoria · South Australia · Nullarbor · South-west WA · Perth ·
-   Coral Coast & Ningaloo · Pilbara & Karijini · Broome & Kimberley · NT & home, then a trip-in-numbers slide. On each
-   region slide the map flies to the region and the route draws in.
+2. Slides:
+   - the title slide with the whole route
+   - **Leaving home**: Brisbane, the departure date and the first drive
+   - **one slide per stop** from Moree to Kununurra (stops 1–48). The map flies to the stop, the leg from the previous stop
+     draws in, and the panel shows the same details as tapping that stop's number.
+   - **NT & home** as one slide covering the run home from Timber Creek to Brisbane
+   - a trip-in-numbers slide
 3. Next slide: **→**, **↓**, **Page Down**, **Space** or a presentation clicker. Back: **←**, **↑** or **Page Up**.
    **Home** and **End** jump to the first and last slides. On a phone or tablet, swipe left or right. You can also use the
    on-screen ‹ › buttons.

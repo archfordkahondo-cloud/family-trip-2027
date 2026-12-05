@@ -4,30 +4,28 @@ import type { Stop } from '../lib/types';
 import { MustSee, StatusBadge } from './StatusBadge';
 import { ReminderText } from './ReminderText';
 
-export function StopCard({ stop, isCurrent, onClose }: { stop: Stop; isCurrent: boolean; onClose: () => void }) {
+export function stopNumClass(stop: Stop): string {
+  return `stop-num num-${stop.isHome ? 'home' : stop.status.replace(' ', '').toLowerCase() || 'none'}`;
+}
+
+/** Status and other tags shown under a stop's name. */
+export function StopBadges({ stop, isCurrent = false }: { stop: Stop; isCurrent?: boolean }) {
+  return (
+    <div className="stop-card-badges">
+      <StatusBadge stop={stop} />
+      {isCurrent && <span className="badge badge-today">● You are here</span>}
+      {stop.mustSee && stop.visited && <span className="badge badge-visited">✓ Visited</span>}
+      {stop.stopType === 'transit' && <span className="badge badge-plain">Transit</span>}
+    </div>
+  );
+}
+
+/** The details list shared by the stop card and presentation mode. */
+export function StopFacts({ stop, showIssues = true }: { stop: Stop; showIssues?: boolean }) {
   const r = parseReminder(stop.bookBy);
   const local = deviceTimeLabel(r);
   return (
-    <section className="stop-card" aria-label={`Details for ${stop.place}`}>
-      <header className="stop-card-head">
-        <span className={`stop-num num-${stop.isHome ? 'home' : stop.status.replace(' ', '').toLowerCase() || 'none'}`} aria-hidden="true">{stop.isHome ? '⌂' : stop.index}</span>
-        <div className="stop-card-title">
-          <h2>
-            {stop.place} <MustSee stop={stop} />
-          </h2>
-          <div className="muted">
-            {stop.isHome ? 'Final arrival: home' : `Stop ${stop.index}`} · {stop.region}
-            {stop.state ? ` · ${stop.state}` : ''}
-          </div>
-        </div>
-        <button className="icon-btn" onClick={onClose} aria-label="Close details">✕</button>
-      </header>
-      <div className="stop-card-badges">
-        <StatusBadge stop={stop} />
-        {isCurrent && <span className="badge badge-today">● You are here</span>}
-        {stop.mustSee && stop.visited && <span className="badge badge-visited">✓ Visited</span>}
-        {stop.stopType === 'transit' && <span className="badge badge-plain">Transit</span>}
-      </div>
+    <>
       <dl className="facts">
         <dt>Dates</dt>
         <dd>
@@ -63,12 +61,34 @@ export function StopCard({ stop, isCurrent, onClose }: { stop: Stop; isCurrent: 
         {stop.joining && (<><dt>Joining us</dt><dd>{stop.joining}</dd></>)}
         {stop.workDays && (<><dt>Work days</dt><dd>{stop.workDays}</dd></>)}
       </dl>
-      {stop.issues.length > 0 && (
+      {showIssues && stop.issues.length > 0 && (
         <div className="issues" role="note">
           <strong>⚠ Data check</strong>
           <ul>{stop.issues.map((i) => <li key={i}>{i}</li>)}</ul>
         </div>
       )}
+    </>
+  );
+}
+
+export function StopCard({ stop, isCurrent, onClose }: { stop: Stop; isCurrent: boolean; onClose: () => void }) {
+  return (
+    <section className="stop-card" aria-label={`Details for ${stop.place}`}>
+      <header className="stop-card-head">
+        <span className={stopNumClass(stop)} aria-hidden="true">{stop.isHome ? '⌂' : stop.index}</span>
+        <div className="stop-card-title">
+          <h2>
+            {stop.place} <MustSee stop={stop} />
+          </h2>
+          <div className="muted">
+            {stop.isHome ? 'Final arrival: home' : `Stop ${stop.index}`} · {stop.region}
+            {stop.state ? ` · ${stop.state}` : ''}
+          </div>
+        </div>
+        <button className="icon-btn" onClick={onClose} aria-label="Close details">✕</button>
+      </header>
+      <StopBadges stop={stop} isCurrent={isCurrent} />
+      <StopFacts stop={stop} />
     </section>
   );
 }
