@@ -255,6 +255,21 @@ async function swipe(page, selector, dx) {
     check('vehicles: convoy leg shows D-Max and MU-X, both towing', r.length === 2 && r.some((x) => /D-Max towing/.test(x)) && r.some((x) => /MU-X towing/.test(x)), JSON.stringify(r));
     check('vehicles: convoy panel mentions the MU-X following', (await page.locator('.pres-stop .pres-convoy').first().textContent()).includes('MU-X'));
     await shot(page, '12c-tv-convoy-swanhill');
+    // Melrose (slide 13), a long convoy leg: the two rigs stay close while driving, then both pull up at the stop.
+    await goTo(13);
+    let maxGap = 0;
+    for (let t = 0; t < 22; t++) {
+      await page.waitForTimeout(120);
+      const bx = await page.locator('.presentation .rig').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => [b.left, b.right, b.top, b.bottom]));
+      if (bx.length !== 2) continue;
+      const [a, c] = bx;
+      maxGap = Math.max(maxGap, Math.hypot(Math.max(0, Math.max(a[0], c[0]) - Math.min(a[1], c[1])), Math.max(0, Math.max(a[2], c[2]) - Math.min(a[3], c[3]))));
+    }
+    check('convoy: no big space between the rigs while driving', maxGap <= 20, `largest gap ${Math.round(maxGap)} px`);
+    await page.waitForTimeout(2500);
+    const pin = await page.locator('.presentation .pin-wrap:has(.pin-selected)').first().evaluate((e) => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+    const arrived = await page.locator('.presentation .rig').evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }));
+    check('convoy: both rigs arrive at the stop', arrived.length === 2 && arrived.every(([x, y]) => Math.abs(x - pin[0]) < 6 && Math.abs(y - pin[1]) < 70), JSON.stringify({ pin, arrived }));
 
     const state = () => page.locator('.pres-outing-state').textContent();
     const waitDone = () => page.waitForFunction(() => /Back at camp/.test(document.querySelector('.pres-outing-state')?.textContent || ''), null, { timeout: 25000 }).then(() => true).catch(() => false);

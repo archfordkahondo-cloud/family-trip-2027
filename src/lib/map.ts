@@ -298,28 +298,38 @@ export class TripMap {
     return { rig, flip, marker };
   }
 
-  /** Gap in pixels between the centres of vehicle k-1 and k in single file. */
-  private gaps(rigs: Rig[]): number[] {
+  /**
+   * Gap in pixels, along the road, between the centres of vehicle k-1 and k in
+   * single file. The drawings are always level, so on an angled road they need
+   * less road between them to sit nose to tail: just the length the pictures
+   * cover in that direction.
+   */
+  private gaps(rigs: Rig[], ux = 1, uy = 0): number[] {
     const s = this.vehicleScale();
+    const h = RIG_HEIGHT * s * 0.8;
     const out = [0];
-    for (let k = 1; k < rigs.length; k++) out.push(out[k - 1] + rigWidth(rigs[k - 1], s) / 2 + rigWidth(rigs[k], s) / 2 + 6);
+    for (let k = 1; k < rigs.length; k++) {
+      const len = rigWidth(rigs[k - 1], s) / 2 + rigWidth(rigs[k], s) / 2;
+      out.push(out[k - 1] + Math.min(len, Math.abs(ux) * len + Math.abs(uy) * h) + 4);
+    }
     return out;
   }
 
-  /** Park vehicles in single file at `at`, the followers back along the direction of arrival. */
+  private rowStep() {
+    return Math.round(RIG_HEIGHT * this.vehicleScale() * 0.85);
+  }
+
+  /** Where vehicle k pulls up at a stop: the lead on the marker, the others side by side just below it. */
+  private bay(at: L.LatLng, k: number): L.LatLng {
+    const p = this.map.latLngToLayerPoint(at);
+    return this.map.layerPointToLatLng(L.point(p.x, p.y + k * this.rowStep()));
+  }
+
+  /** Park vehicles side by side at `at`, facing the way they arrived from `from`. */
   private park(rigs: Rig[], at: L.LatLng, from: L.LatLng | null) {
     this.vehicleLayer.clearLayers();
-    const p = this.map.latLngToLayerPoint(at);
-    let ux = 1;
-    let uy = 0;
-    if (from) {
-      const q = this.map.latLngToLayerPoint(from);
-      const len = Math.hypot(p.x - q.x, p.y - q.y);
-      if (len > 1) { ux = (p.x - q.x) / len; uy = (p.y - q.y) / len; }
-    }
-    const flip = ux < 0;
-    const gaps = this.gaps(rigs);
-    return rigs.map((rig, k) => this.addRig(rig, this.map.layerPointToLatLng(L.point(p.x - ux * gaps[k], p.y - uy * gaps[k])), flip));
+    const flip = !!from && this.map.latLngToLayerPoint(from).x > this.map.latLngToLayerPoint(at).x + 0.5;
+    return rigs.map((rig, k) => this.addRig(rig, this.bay(at, k), flip));
   }
 
   /**
@@ -338,7 +348,6 @@ export class TripMap {
     for (let i = 1; i < pp.length; i++) cum.push(cum[i - 1] + pp[i - 1].distanceTo(pp[i]));
     const total = cum[cum.length - 1];
     const movers = rigs.map((r) => this.addRig(r, path[0]));
-    const gaps = this.gaps(rigs);
     const before = opts.lineBefore ?? [];
     if (total < 2) {
       opts.line?.setLatLngs([...before, ...path]);
@@ -357,10 +366,40 @@ export class TripMap {
       return { pt: L.point(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f), seg: i - 1, west: b.x < a.x - 0.5 };
     };
     const start = performance.now();
+    const end = path[path.length - 1];
+    // Followers drive on into the stop and pull up beside the lead.
+    const arrive = () => {
+      if (movers.length < 2) return done();
+      const lead = movers[0];
+      const from = movers.map((m) => this.map.latLngToLayerPoint(m.marker.getLatLng()));
+      const to = movers.map((_, k) => this.map.latLngToLayerPoint(this.bay(end, k)));
+      const t0 = performance.now();
+      const ms = 700;
+      const tick = (t: number) => {
+        const q = Math.min(1, (t - t0) / ms);
+        const e = 1 - (1 - q) ** 2;
+        movers.forEach((m, k) => {
+          if (k === 0) return;
+          m.marker.setLatLng(this.map.layerPointToLatLng(L.point(from[k].x + (to[k].x - from[k].x) * e, from[k].y + (to[k].y - from[k].y) * e)));
+          if (q === 1 && m.flip !== lead.flip) {
+            m.flip = lead.flip;
+            m.marker.setIcon(this.rigIcon(m.rig, m.flip));
+          }
+        });
+        if (q < 1) this.anim = requestAnimationFrame(tick);
+        else done();
+      };
+      this.anim = requestAnimationFrame(tick);
+    };
     const step = (t: number) => {
       const p = Math.min(1, (t - start) / duration);
       const eased = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
       const d = eased * total;
+      const seg = at(d).seg;
+      const sx = pp[seg + 1].x - pp[seg].x;
+      const sy = pp[seg + 1].y - pp[seg].y;
+      const sl = Math.hypot(sx, sy) || 1;
+      const gaps = this.gaps(rigs, sx / sl, sy / sl);
       movers.forEach((m, k) => {
         const pos = at(d - gaps[k]);
         m.marker.setLatLng(this.map.layerPointToLatLng(pos.pt));
@@ -374,7 +413,7 @@ export class TripMap {
         opts.line.setLatLngs([...before, ...path.slice(0, lead.seg + 1), this.map.layerPointToLatLng(lead.pt)]);
       }
       if (p < 1) this.anim = requestAnimationFrame(step);
-      else done();
+      else arrive();
     };
     this.anim = requestAnimationFrame(step);
   }
@@ -414,18 +453,16 @@ export class TripMap {
   /** Caravans (and any car staying behind) parked at the base, side by side below the marker. */
   private drawCamp(scene: OutingScene): L.LayerGroup {
     const s = this.vehicleScale();
-    const p = this.map.latLngToLayerPoint([scene.base.lat!, scene.base.lng!]);
-    const step = Math.round(RIG_HEIGHT * s * 0.85);
+    const base = L.latLng(scene.base.lat!, scene.base.lng!);
     const camp = L.layerGroup().addTo(this.tripLayer);
-    const vanW = rigWidth('van', s);
+    // Each caravan sits unhitched just behind its car's parking bay (row 0 ours, row 1 Lauren's parents').
+    const shift = rigWidth('ute', s) / 2 + rigWidth('van', s) / 2 + 10;
     for (let k = 0; k < scene.vans; k++) {
-      const at = this.map.layerPointToLatLng(L.point(p.x - 10 * s, p.y + step * (k + 1)));
-      L.marker(at, { pane: 'vehicles', interactive: false, keyboard: false, icon: this.rigIcon('van', false) }).addTo(camp);
+      const b = this.map.latLngToLayerPoint(this.bay(base, k));
+      L.marker(this.map.layerPointToLatLng(L.point(b.x - shift, b.y)), { pane: 'vehicles', interactive: false, keyboard: false, icon: this.rigIcon('van', false) }).addTo(camp);
     }
     scene.campCars.forEach((car) => {
-      const row = car === 'suv' ? 2 : 1;
-      const at = this.map.layerPointToLatLng(L.point(p.x - 10 * s + vanW / 2 + rigWidth(car, s) / 2 + 6, p.y + step * row));
-      L.marker(at, { pane: 'vehicles', interactive: false, keyboard: false, icon: this.rigIcon(car, false) }).addTo(camp);
+      L.marker(this.bay(base, car === 'suv' ? 1 : 0), { pane: 'vehicles', interactive: false, keyboard: false, icon: this.rigIcon(car, false) }).addTo(camp);
     });
     return camp;
   }
