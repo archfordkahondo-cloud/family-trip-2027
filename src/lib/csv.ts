@@ -1,15 +1,12 @@
 import Papa from 'papaparse';
 import { parseIsoDate } from './dates';
-import type { DayTrip, ParseResult, Status, Stop } from './types';
+import type { ParseResult, Status, Stop } from './types';
 
 export const COLUMNS = [
   'id', 'order', 'region', 'state', 'place', 'start_date', 'end_date', 'nights', 'drive_km_in', 'drive_hrs_in',
   'lat', 'lng', 'stop_type', 'status', 'book_by', 'booking_ref', 'must_see', 'visited', 'highlights', 'notes',
-  'cost_est_aud', 'joining', 'work_days', 'day_trips',
+  'cost_est_aud', 'joining', 'work_days',
 ] as const;
-
-/** Columns added after the Sheet was first set up: no warning when they are missing. */
-const QUIET_OPTIONAL = ['day_trips'];
 
 /** Columns the app cannot work without. */
 export const REQUIRED_COLUMNS = ['id', 'order', 'region', 'place', 'start_date', 'end_date', 'lat', 'lng', 'status'];
@@ -49,29 +46,6 @@ function normStatus(s: string): Status | null {
 }
 
 /** True when the text is obviously not our CSV: an HTML page such as a Google sign-in or error page. */
-/**
- * day_trips: places separated by semicolons, each optionally followed by
- * (lat, lng), e.g. "Windjana Gorge (-17.410, 124.937); Tunnel Creek (-17.611, 125.148)".
- */
-export function parseDayTrips(text: string): { trips: DayTrip[]; issues: string[] } {
-  const trips: DayTrip[] = [];
-  const issues: string[] = [];
-  for (const part of text.split(';').map((x) => x.trim()).filter(Boolean)) {
-    const m = /^(.*?)\s*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)\s*$/.exec(part);
-    if (m) {
-      const lat = Number(m[2]);
-      const lng = Number(m[3]);
-      const ok = lat >= AU_BOUNDS.minLat && lat <= AU_BOUNDS.maxLat && lng >= AU_BOUNDS.minLng && lng <= AU_BOUNDS.maxLng;
-      trips.push({ name: m[1] || 'Day trip', lat: ok ? lat : null, lng: ok ? lng : null });
-      if (!ok) issues.push(`Day trip "${m[1]}" has coordinates outside Australia, so it is not shown on the map.`);
-    } else {
-      trips.push({ name: part, lat: null, lng: null });
-      issues.push(`Day trip "${part}" has no (lat, lng), so it is listed but not shown on the map.`);
-    }
-  }
-  return { trips, issues };
-}
-
 export function looksLikeHtml(text: string): boolean {
   const head = text.slice(0, 2000).trimStart().toLowerCase();
   return head.startsWith('<') || head.includes('<html') || head.includes('<!doctype');
@@ -97,7 +71,7 @@ export function parseTripCsv(text: string): ParseResult {
   const headers = parsed.meta.fields ?? [];
   const missing = REQUIRED_COLUMNS.filter((c) => !headers.includes(c));
   if (missing.length) fatal.push(`Missing required column(s): ${missing.join(', ')}.`);
-  const missingOptional = COLUMNS.filter((c) => !REQUIRED_COLUMNS.includes(c) && !QUIET_OPTIONAL.includes(c) && !headers.includes(c));
+  const missingOptional = COLUMNS.filter((c) => !REQUIRED_COLUMNS.includes(c) && !headers.includes(c));
   if (missingOptional.length && !missing.length) {
     warnings.push(`Optional column(s) not found, treated as blank: ${missingOptional.join(', ')}.`);
   }
@@ -184,9 +158,6 @@ export function parseTripCsv(text: string): ParseResult {
     const cost = num(costRaw);
     if (costRaw && cost == null) issues.push(`Cost "${costRaw}" is not a number.`);
 
-    const dt = parseDayTrips(get('day_trips'));
-    issues.push(...dt.issues);
-
     const order = num(get('order'));
     if (order == null) issues.push('No order number; sorted by date instead.');
 
@@ -220,7 +191,6 @@ export function parseTripCsv(text: string): ParseResult {
       cost,
       joining: get('joining'),
       workDays: get('work_days'),
-      dayTrips: dt.trips,
       isHome,
       issues,
     };

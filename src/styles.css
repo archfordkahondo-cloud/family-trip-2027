@@ -282,6 +282,25 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
   position: absolute; left: -6px; bottom: 0; white-space: nowrap; background: var(--olive); color: #fff; font-weight: 700;
   font-size: 12px; padding: 2px 7px; border-radius: 4px 4px 4px 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
+.daytrips { margin-top: 0.9rem; border-top: 1px solid var(--line, #e2d6c2); padding-top: 0.6rem; }
+.daytrips h3 { font-size: 1rem; margin: 0 0 0.4rem; color: var(--olive); }
+.daytrips ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.daytrips li { background: rgba(95, 109, 50, 0.07); border-left: 4px solid var(--olive); border-radius: 6px; padding: 0.45rem 0.6rem; }
+.daytrip-title { display: flex; gap: 0.4rem; align-items: baseline; }
+.daytrip-line { font-size: 0.92rem; margin-top: 0.15rem; }
+.daytrip-date { font-weight: 600; }
+.daytrips .issues { margin-top: 0.3rem; }
+.daytrip-stats p { margin: 0.2rem 0; }
+.pres-outing-icon { color: var(--olive); }
+.pres-outing-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.9rem 0 0.4rem; }
+.pres-outing-controls .btn { min-height: 44px; font-size: clamp(0.9rem, 1.1vw, 1.1rem); }
+.pres-outing-controls .btn:disabled { opacity: 0.45; cursor: default; }
+.pres-outing-state { color: var(--ink-2); font-size: 0.95rem; }
+.pres-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; }
+.lg { display: inline-block; width: 30px; height: 0; vertical-align: middle; border-top: 3px solid; }
+.lg-drive { border-top: 4px dotted var(--olive); }
+.lg-ferry { border-top: 3px dashed #1f6f99; }
+.lg-tow { border-top-color: #b5532a; }
 .pres-convoy { display: flex; align-items: center; gap: 0.6rem; margin: 0.35rem 0 0.6rem; font-size: clamp(0.9rem, 1.2vw, 1.2rem); color: var(--ink-2); }
 .pres-convoy-icons { display: inline-flex; gap: 4px; flex-shrink: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
 .pres-convoy-icons svg { display: block; }
@@ -318,3 +337,7 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 @media (max-width: 599px) {
   .pres-facts.facts, .pres-facts .facts { grid-template-columns: 6.5rem 1fr; gap: 0.35rem 0.7rem; }
 }
+.pres-outing-controls .btn-primary { background: var(--rust, #b5532a); color: #fff; border-color: var(--rust, #b5532a); }
+.pres-outing h2 { font-size: clamp(1.6rem, 3vw, 2.6rem); }
+.pres-outing-controls .btn { background: #fff; color: var(--ink, #2b2622); border: 1px solid #cdbfa8; }
+.pres-outing-controls .btn-primary { background: var(--rust); color: #fff; border-color: var(--rust); }
