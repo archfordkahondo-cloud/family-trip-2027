@@ -1,0 +1,66 @@
+/**
+ * Simple side-on drawings (facing right) for the presentation:
+ *  - ute: our white dual-cab ute (Isuzu D-Max)
+ *  - suv: Lauren's parents' white 7-seat wagon (Isuzu MU-X)
+ *  - van: a caravan
+ * Plain shapes only, no badges or logos.
+ */
+export type Rig = 'ute-van' | 'suv-van' | 'ute' | 'suv' | 'van';
+
+const STROKE = '#2b2622';
+const GLASS = '#9fc4d6';
+const WHITE = '#ffffff';
+
+const wheel = (cx: number) =>
+  `<circle cx="${cx}" cy="35" r="5.2" fill="#222"/><circle cx="${cx}" cy="35" r="2" fill="#bbb"/>`;
+
+// Caravan occupying x 2..58.
+const VAN = `
+  <rect x="2" y="5" width="56" height="28" rx="5" fill="${WHITE}" stroke="${STROKE}" stroke-width="1.5"/>
+  <rect x="2.8" y="24" width="54.4" height="3" fill="#2f6f8f"/>
+  <rect x="8" y="10" width="15" height="8" rx="1.5" fill="${GLASS}" stroke="${STROKE}" stroke-width="0.8"/>
+  <rect x="34" y="10" width="9" height="20" rx="1" fill="#f1ece4" stroke="${STROKE}" stroke-width="0.8"/>
+  <rect x="47" y="10" width="7" height="6" rx="1" fill="${GLASS}" stroke="${STROKE}" stroke-width="0.8"/>
+  ${wheel(28)}`;
+const DRAWBAR = `<path d="M58 30 L67 32" stroke="${STROKE}" stroke-width="2.2" stroke-linecap="round"/>`;
+
+// Dual-cab ute occupying x 66..120: tray at the back, four-door cab, bonnet.
+const UTE = `
+  <path d="M66 21 H86 V33 H66 Z" fill="${WHITE}" stroke="${STROKE}" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M86 33 V11 Q86.5 8.5 89.5 8.5 H104 L111 18 L117.5 19.5 Q120 20.3 120 23.5 V33 Z" fill="${WHITE}" stroke="${STROKE}" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M89 11.5 H96.5 V18 H89 Z M98 11.5 H103 L107.5 18 H98 Z" fill="${GLASS}"/>
+  <rect x="116" y="22" width="3.5" height="2.4" rx="0.8" fill="#f2c94c"/>
+  ${wheel(75)}${wheel(110)}`;
+
+// Seven-seat wagon occupying x 66..120: long roof to the back.
+const SUV = `
+  <path d="M66 33 V12 Q66.5 8.5 70.5 8.5 H102 L110 18 L117.5 19.5 Q120 20.3 120 23.5 V33 Z" fill="${WHITE}" stroke="${STROKE}" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M69.5 11.5 H80 V18 H69.5 Z M81.5 11.5 H92 V18 H81.5 Z M93.5 11.5 H101 L106 18 H93.5 Z" fill="${GLASS}"/>
+  <rect x="116" y="22" width="3.5" height="2.4" rx="0.8" fill="#f2c94c"/>
+  ${wheel(76)}${wheel(110)}`;
+
+const VIEW: Record<Rig, { box: [number, number]; body: string; label: string }> = {
+  'ute-van': { box: [0, 122], body: VAN + DRAWBAR + UTE, label: 'Our white D-Max towing our caravan' },
+  'suv-van': { box: [0, 122], body: VAN + DRAWBAR + SUV, label: 'Lauren’s parents’ white MU-X towing their caravan' },
+  ute: { box: [64, 58], body: UTE, label: 'Our white D-Max' },
+  suv: { box: [64, 58], body: SUV, label: 'Lauren’s parents’ white MU-X' },
+  van: { box: [0, 60], body: VAN, label: 'Caravan, parked' },
+};
+
+/** Width in screen pixels for a rig at the given scale (1 = viewBox units × 0.8). */
+export function rigWidth(rig: Rig, scale = 1): number {
+  return Math.round(VIEW[rig].box[1] * 0.8 * scale);
+}
+export const RIG_HEIGHT = 44 * 0.8;
+
+export function rigSvg(rig: Rig, flip: boolean, scale = 1): string {
+  const v = VIEW[rig];
+  const w = rigWidth(rig, scale);
+  const h = Math.round(RIG_HEIGHT * scale);
+  const flipAttr = flip ? ` transform="translate(${v.box[0] * 2 + v.box[1]} 0) scale(-1 1)"` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${v.box[0]} 0 ${v.box[1]} 44" role="img" aria-label="${v.label}"><title>${v.label}</title><g${flipAttr}>${v.body}</g></svg>`;
+}
+
+export function rigLabel(rig: Rig): string {
+  return VIEW[rig].label;
+}

@@ -98,6 +98,29 @@ Combined destinations use a clearly labelled representative point, never an inve
 | 60 | `roma` | Roma | -26.570 | 148.787 | Town centre | 1.2 km |
 | 61 | `brisbane-home` | Brisbane (home) | -27.470 | 153.025 | Representative: Brisbane city centre (deliberately not a home address) | 2.0 km |
 
+## Day trips (`day_trips` column)
+
+Only stops whose notes in the brief describe a day trip have one in the template. The coordinates are approximate
+locations of the main site (car park or feature), written from general knowledge to about 0.01°, not surveyed. They only
+place a flag on the overview map.
+
+| Stop | Day trip | Lat | Lng | Source in the brief |
+|---|---|---:|---:|---|
+| Derby | Windjana Gorge | -17.410 | 124.937 | Notes: "Gibb River Rd day trip: Windjana & Tunnel Creek" |
+| Derby | Tunnel Creek | -17.611 | 125.148 | Same note |
+| Halls Creek | Wolfe Creek Crater | -19.172 | 127.795 | Notes for Halls Creek |
+
+Kununurra's notes mention El Questro, Emma Gorge and Lake Argyle but don't call them day trips, so none were added.
+
+## Vehicles in presentation mode
+
+- Our white Isuzu D-Max towing our caravan drives every leg.
+- Lauren's parents' white Isuzu MU-X towing their caravan follows in single file on a leg only when the `joining` column
+  mentions "Lauren's parents" at **both** ends of that leg. With the template, that is Echuca → Swan Hill through
+  Halls Creek → Kununurra. The leg into Echuca (where they join) and the leg out of Kununurra are just us.
+- On a stop with day trips, the caravans stay parked and only the cars drive out and back.
+- The drawings are simple shapes with no badges or logos.
+
 ## Map data and licences
 
 - **Offline outline**: `public/data/australia-states.geojson`, extracted from Natural Earth 1:10m admin-1 states and provinces,

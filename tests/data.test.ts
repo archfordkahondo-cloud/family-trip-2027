@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
+import Papa from 'papaparse';
 import { describe, expect, it } from 'vitest';
 import { groupBookings, parseReminder, reminderState } from '../src/lib/bookings';
-import { parseTripCsv, estimateDriveHours } from '../src/lib/csv';
+import { parseTripCsv, estimateDriveHours, parseDayTrips } from '../src/lib/csv';
+import { travelsWithParents } from '../src/lib/convoy';
+import { rigSvg } from '../src/lib/vehicles';
 import { parseIsoDate, todayDay } from '../src/lib/dates';
 import { loadTrip, readSaved, STORAGE_KEY, type Deps } from '../src/lib/load';
 import { presentationSlides, slideGroups } from '../src/lib/regions';
@@ -274,5 +277,42 @@ describe('loading and last good data', () => {
     const out = await loadTrip(deps(st, {}));
     expect(out.networkError).toBe(true);
     expect(out.data).toBeNull();
+  });
+});
+
+describe('vehicles and day trips', () => {
+  const prev = (id: string) => stops[stops.findIndex((s) => s.id === id) - 1];
+  it('tows with Lauren’s parents only when they are with us at both ends of a leg', () => {
+    expect(travelsWithParents(prev('echuca'), byId('echuca'))).toBe(false);
+    expect(travelsWithParents(prev('swan-hill'), byId('swan-hill'))).toBe(true);
+    expect(travelsWithParents(prev('kununurra'), byId('kununurra'))).toBe(true);
+    expect(travelsWithParents(prev('timber-creek'), byId('timber-creek'))).toBe(false);
+  });
+  it('parses day trips with and without coordinates', () => {
+    const r = parseDayTrips('Windjana Gorge (-17.410, 124.937); Somewhere; Bad (51.5, -0.1)');
+    expect(r.trips).toEqual([
+      { name: 'Windjana Gorge', lat: -17.41, lng: 124.937 },
+      { name: 'Somewhere', lat: null, lng: null },
+      { name: 'Bad', lat: null, lng: null },
+    ]);
+    expect(r.issues).toHaveLength(2);
+    expect(parseDayTrips('')).toEqual({ trips: [], issues: [] });
+  });
+  it('reads the template day trips at Derby and Halls Creek', () => {
+    expect(byId('derby').dayTrips.map((t) => t.name)).toEqual(['Windjana Gorge', 'Tunnel Creek']);
+    expect(byId('halls-creek').dayTrips.map((t) => t.name)).toEqual(['Wolfe Creek Crater']);
+    expect(stops.filter((s) => s.dayTrips.length).length).toBe(2);
+  });
+  it('does not warn when an older Sheet has no day_trips column', () => {
+    const lines = template.trim().split(/\r?\n/);
+    const old = Papa.unparse(Papa.parse<string[]>(lines.join('\n')).data.map((r) => r.slice(0, -1)));
+    const r = parseTripCsv(old);
+    expect(r.fatal).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.stops.every((s) => s.dayTrips.length === 0)).toBe(true);
+  });
+  it('draws the D-Max and MU-X without logos and flips them', () => {
+    expect(rigSvg('ute-van', false)).toContain('D-Max');
+    expect(rigSvg('suv', true)).toContain('scale(-1 1)');
   });
 });

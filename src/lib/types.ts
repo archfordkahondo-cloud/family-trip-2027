@@ -1,5 +1,11 @@
 export type Status = 'Booked' | 'To book' | 'Flexible' | '';
 
+export interface DayTrip {
+  name: string;
+  lat: number | null;
+  lng: number | null;
+}
+
 export interface Stop {
   /** Position in the itinerary, 1-based, after sorting. Used for marker numbers. */
   index: number;
@@ -34,6 +40,8 @@ export interface Stop {
   cost: number | null;
   joining: string;
   workDays: string;
+  /** Car-only outings from this stop, from the optional day_trips column. */
+  dayTrips: DayTrip[];
   isHome: boolean;
   issues: string[];
 }

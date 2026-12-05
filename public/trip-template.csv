@@ -1,62 +1,62 @@
-id,order,region,state,place,start_date,end_date,nights,drive_km_in,drive_hrs_in,lat,lng,stop_type,status,book_by,booking_ref,must_see,visited,highlights,notes,cost_est_aud,joining,work_days
-moree,1,NSW,NSW,Moree,2027-04-03,2027-04-04,1,470,6,-29.465,149.844,transit,Flexible,,,N,N,,Transit,,,
-orange,2,NSW,NSW,Orange,2027-04-04,2027-04-05,1,510,6.5,-33.284,149.100,transit,Flexible,,,N,N,,Transit,,,
-wagga-wagga,3,NSW,NSW,Wagga Wagga,2027-04-05,2027-04-08,3,280,3.5,-35.118,147.369,stay,Flexible,,,N,N,,Family visit,,,Tue–Thu
-melbourne,4,VIC,VIC,Melbourne,2027-04-08,2027-04-11,3,460,6,-37.814,144.963,stay,To book,Dec 2026,,N,N,,"Family & friends, Vic school holidays",,,Tue–Thu
-echuca,5,VIC,VIC,Echuca,2027-04-11,2027-04-14,3,220,3,-36.130,144.752,stay,To book,Dec 2026,,N,N,,School holidays,,Lauren's parents join,Tue–Thu
-swan-hill,6,VIC,VIC,Swan Hill,2027-04-14,2027-04-16,2,155,2,-35.338,143.554,stay,To book,Dec 2026,,N,N,,,,Lauren's parents,
-mildura,7,VIC,VIC,Mildura,2027-04-16,2027-04-18,2,220,3,-34.185,142.163,stay,To book,Dec 2026,,N,N,,,,Lauren's parents,
-renmark,8,SA,SA,Renmark,2027-04-18,2027-04-21,3,140,2,-34.176,140.747,stay,Flexible,,,N,N,,Riverland,,Lauren's parents,Tue–Thu
-barossa,9,SA,SA,Barossa,2027-04-21,2027-04-26,5,150,2,-34.524,138.959,stay,Flexible,,,N,N,,Anzac Day 25 Apr,,Lauren's parents,Tue–Thu
-adelaide,10,SA,SA,Adelaide,2027-04-26,2027-05-03,7,70,1,-34.929,138.601,stay,Flexible,,,N,N,,"Ute service, zoo, Glenelg",,Lauren's parents,Tue–Thu
-melrose,11,SA,SA,Melrose,2027-05-03,2027-05-05,2,270,3.5,-32.825,138.188,stay,Flexible,,,N,N,,Mt Remarkable,,Lauren's parents,
-wilpena-pound,12,SA,SA,Wilpena Pound,2027-05-05,2027-05-10,5,170,2,-31.528,138.605,stay,To book,Dec 2026,,N,N,,Flinders Ranges,,Lauren's parents,Tue–Thu
-whyalla,13,SA,SA,Whyalla,2027-05-10,2027-05-11,1,240,3,-33.033,137.584,transit,Flexible,,,N,N,,Transit,,Lauren's parents,
-port-lincoln-coffin-bay,14,SA,SA,Port Lincoln & Coffin Bay,2027-05-11,2027-05-17,6,280,3.5,-34.728,135.873,stay,Flexible,,,N,N,,Pharmacy stop ~14 May,,Lauren's parents,Tue–Thu
-streaky-bay,15,SA,SA,Streaky Bay,2027-05-17,2027-05-19,2,300,4,-32.797,134.211,stay,Flexible,,,N,N,,Sea lions at Baird Bay,,Lauren's parents,
-ceduna,16,SA,SA,Ceduna,2027-05-19,2027-05-20,1,110,1.5,-32.127,133.676,stay,Flexible,,,N,N,,Eat fruit/veg before WA quarantine,,Lauren's parents,
-nullarbor-roadhouse,17,Nullarbor,SA,Nullarbor Roadhouse,2027-05-20,2027-05-21,1,295,3.5,-31.448,130.899,stay,Flexible,,,N,N,,Head of Bight,,Lauren's parents,
-eucla,18,Nullarbor,WA,Eucla,2027-05-21,2027-05-22,1,200,2.5,-31.677,128.889,stay,Flexible,,,N,N,,,,Lauren's parents,
-caiguna,19,Nullarbor,WA,Caiguna,2027-05-22,2027-05-23,1,340,4.5,-32.270,125.489,stay,Flexible,,,N,N,,,,Lauren's parents,
-norseman,20,Nullarbor,WA,Norseman,2027-05-23,2027-05-24,1,370,4.5,-32.197,121.779,stay,Flexible,,,N,N,,,,Lauren's parents,
-esperance-1,21,South-west WA,WA,Esperance (town),2027-05-24,2027-05-25,1,205,2.5,-33.861,121.891,stay,Flexible,,,N,N,,"Night before Lucky Bay, half work day",,Lauren's parents,Half day
-lucky-bay,22,South-west WA,WA,Lucky Bay (Cape Le Grand NP),2027-05-25,2027-05-28,3,55,0.5,-33.994,122.232,stay,Booked,,,Y,N,,"2 sites, no work, arrive early",,Lauren's parents,No work
-esperance-2,23,South-west WA,WA,Esperance (town),2027-05-28,2027-05-31,3,55,0.5,-33.861,121.891,stay,Flexible,,,N,N,,,,Lauren's parents,Tue–Thu
-hopetoun,24,South-west WA,WA,Hopetoun,2027-05-31,2027-06-02,2,190,2.5,-33.950,120.126,stay,Flexible,,,N,N,,Fitzgerald River NP,,Lauren's parents,
-albany,25,South-west WA,WA,Albany,2027-06-02,2027-06-07,5,300,4,-35.023,117.881,stay,To book,Now,,N,N,,WA Day long weekend,,Lauren's parents,Tue–Thu
-denmark,26,South-west WA,WA,Denmark,2027-06-07,2027-06-10,3,55,0.5,-34.961,117.353,stay,Flexible,,,N,N,,,,Lauren's parents,Tue–Thu
-walpole,27,South-west WA,WA,Walpole,2027-06-10,2027-06-13,3,65,1,-34.977,116.731,stay,Flexible,,,N,N,,Valley of the Giants,,Lauren's parents,Tue–Thu
-pemberton,28,South-west WA,WA,Pemberton,2027-06-13,2027-06-15,2,120,1.5,-34.444,116.036,stay,Flexible,,,N,N,,Karri forests,,Lauren's parents,
-margaret-river-busselton,29,South-west WA,WA,Margaret River & Busselton,2027-06-15,2027-06-22,7,130,1.5,-33.955,115.075,stay,Flexible,,,N,N,,Sister slot option,,"Lauren's parents, possibly Lauren's sister",Tue–Thu
-perth,30,Perth,WA,Perth,2027-06-22,2027-07-03,11,270,3.5,-31.952,115.861,stay,To book,Dec 2026,,Y,N,,"Rottnest Island, friends",,"Lauren's parents, Archy's parents (~1 week)",Tue–Thu
-cervantes,31,Coral Coast,WA,Cervantes,2027-07-03,2027-07-05,2,200,2.5,-30.497,115.067,stay,To book,Now,,N,N,,"Pinnacles, WA school holidays 3–18 Jul",,Lauren's parents,
-geraldton,32,Coral Coast,WA,Geraldton,2027-07-05,2027-07-06,1,220,3,-28.774,114.615,stay,Flexible,,,N,N,,,,Lauren's parents,
-kalbarri,33,Coral Coast,WA,Kalbarri,2027-07-06,2027-07-09,3,165,2,-27.711,114.165,stay,To book,Now,,N,N,,Skywalk,,Lauren's parents,Tue–Thu
-monkey-mia,34,Coral Coast,WA,Monkey Mia,2027-07-09,2027-07-12,3,400,5,-25.792,113.716,stay,To book,Now,,N,N,,Dolphins,,Lauren's parents,Tue–Thu
-carnarvon,35,Coral Coast,WA,Carnarvon,2027-07-12,2027-07-13,1,330,4,-24.884,113.661,stay,Flexible,,,N,N,,Pharmacy stop option,,Lauren's parents,
-coral-bay,36,Coral Coast,WA,Coral Bay,2027-07-13,2027-07-17,4,230,3,-23.142,113.770,stay,To book,Now,,N,N,,,,Lauren's parents,Tue–Thu
-exmouth,37,Coral Coast,WA,Exmouth (town),2027-07-17,2027-07-20,3,150,2,-21.931,114.123,stay,To book,Now,,N,N,,Buffer before Cape Range,,Lauren's parents,Tue–Thu
-cape-range-np,38,Coral Coast,WA,Cape Range NP,2027-07-20,2027-07-27,7,50,0.5,-22.027,113.924,stay,To book,5 Jan 2027 12pm AEST,,Y,N,,Whale shark swim,,Lauren's parents,Tue–Thu
-nanutarra-roadhouse,39,Pilbara,WA,Nanutarra Roadhouse,2027-07-27,2027-07-28,1,280,3.5,-22.544,115.497,transit,Flexible,,,N,N,,Transit,,Lauren's parents,
-tom-price,40,Pilbara,WA,Tom Price,2027-07-28,2027-07-30,2,330,4,-22.694,117.795,stay,Flexible,,,N,N,,Restock,,Lauren's parents,
-karijini-dales,41,Pilbara,WA,Karijini (Dales campground),2027-07-30,2027-08-04,5,100,1.5,-22.479,118.548,stay,To book,31 Jan 2027 2am AEST,,Y,N,,No work days,,Lauren's parents,No work
-port-hedland,42,Pilbara,WA,Port Hedland,2027-08-04,2027-08-06,2,330,4,-20.311,118.606,stay,Flexible,,,N,N,,,,Lauren's parents,
-eighty-mile-beach,43,Pilbara,WA,Eighty Mile Beach,2027-08-06,2027-08-09,3,250,3,-19.756,120.668,stay,To book,Now,,N,N,,,,Lauren's parents,Tue–Thu
-broome,44,Kimberley,WA,Broome,2027-08-09,2027-08-20,11,370,4.5,-17.955,122.240,stay,To book,Now,,Y,N,,"Pearl farm, Horizontal Falls, Broome Cup ~14 Aug",,Lauren's parents,Tue–Thu
-derby,45,Kimberley,WA,Derby,2027-08-20,2027-08-24,4,220,3,-17.304,123.629,stay,Flexible,,,Y,N,,Gibb River Rd day trip: Windjana & Tunnel Creek,,Lauren's parents,Tue–Thu
-fitzroy-crossing,46,Kimberley,WA,Fitzroy Crossing,2027-08-24,2027-08-26,2,260,3.5,-18.196,125.567,stay,Flexible,,,N,N,,Geikie Gorge,,Lauren's parents,
-halls-creek,47,Kimberley,WA,Halls Creek,2027-08-26,2027-08-29,3,290,3.5,-18.225,127.669,stay,Flexible,,,Y,N,,Wolfe Creek Crater day trip,,Lauren's parents,Tue–Thu
-kununurra,48,Kimberley,WA,Kununurra,2027-08-29,2027-09-08,10,360,4.5,-15.773,128.739,stay,To book,Dec 2026,,Y,N,,"Gibb River Rd: El Questro, Emma Gorge; Lake Argyle",,Lauren's parents,Tue–Thu
-timber-creek,49,NT & home,NT,Timber Creek,2027-09-08,2027-09-09,1,225,3,-15.648,130.481,transit,Flexible,,,N,N,,Transit,,,
-katherine,50,NT & home,NT,Katherine,2027-09-09,2027-09-14,5,290,3.5,-14.465,132.264,stay,Flexible,,,N,N,,Nitmiluk Gorge; pharmacy stop ~14 Sep,,,Tue–Thu
-mataranka,51,NT & home,NT,Mataranka,2027-09-14,2027-09-16,2,110,1.5,-14.923,133.064,stay,Flexible,,,N,N,,Thermal pool,,,
-daly-waters,52,NT & home,NT,Daly Waters,2027-09-16,2027-09-17,1,165,2,-16.254,133.369,transit,Flexible,,,N,N,,Transit,,,
-tennant-creek,53,NT & home,NT,Tennant Creek,2027-09-17,2027-09-18,1,400,5,-19.648,134.190,transit,Flexible,,,N,N,,Transit,,,
-barkly-homestead,54,NT & home,NT,Barkly Homestead,2027-09-18,2027-09-19,1,210,2.5,-19.711,135.828,transit,Flexible,,,N,N,,Transit,,,
-mt-isa,55,NT & home,QLD,Mt Isa,2027-09-19,2027-09-21,2,450,5.5,-20.726,139.492,stay,Flexible,,,N,N,,,,,
-winton,56,NT & home,QLD,Winton,2027-09-21,2027-09-23,2,460,6,-22.389,143.038,stay,Flexible,,,N,N,,Dinosaurs,,,
-longreach,57,NT & home,QLD,Longreach,2027-09-23,2027-09-25,2,180,2.5,-23.442,144.249,stay,Flexible,,,N,N,,Stockman's Hall of Fame,,,
-blackall,58,NT & home,QLD,Blackall,2027-09-25,2027-09-26,1,210,2.5,-24.424,145.465,transit,Flexible,,,N,N,,Transit,,,
-morven,59,NT & home,QLD,Morven,2027-09-26,2027-09-27,1,300,4,-26.416,147.112,transit,Flexible,,,N,N,,Transit,,,
-roma,60,NT & home,QLD,Roma,2027-09-27,2027-09-28,1,200,2.5,-26.570,148.787,transit,Flexible,,,N,N,,Transit,,,
-brisbane-home,61,NT & home,QLD,Brisbane (home),2027-09-28,,0,480,6,-27.470,153.025,home,,,,N,N,,Home,,,
+id,order,region,state,place,start_date,end_date,nights,drive_km_in,drive_hrs_in,lat,lng,stop_type,status,book_by,booking_ref,must_see,visited,highlights,notes,cost_est_aud,joining,work_days,day_trips
+moree,1,NSW,NSW,Moree,2027-04-03,2027-04-04,1,470,6,-29.465,149.844,transit,Flexible,,,N,N,,Transit,,,,
+orange,2,NSW,NSW,Orange,2027-04-04,2027-04-05,1,510,6.5,-33.284,149.100,transit,Flexible,,,N,N,,Transit,,,,
+wagga-wagga,3,NSW,NSW,Wagga Wagga,2027-04-05,2027-04-08,3,280,3.5,-35.118,147.369,stay,Flexible,,,N,N,,Family visit,,,Tue–Thu,
+melbourne,4,VIC,VIC,Melbourne,2027-04-08,2027-04-11,3,460,6,-37.814,144.963,stay,To book,Dec 2026,,N,N,,"Family & friends, Vic school holidays",,,Tue–Thu,
+echuca,5,VIC,VIC,Echuca,2027-04-11,2027-04-14,3,220,3,-36.130,144.752,stay,To book,Dec 2026,,N,N,,School holidays,,Lauren's parents join,Tue–Thu,
+swan-hill,6,VIC,VIC,Swan Hill,2027-04-14,2027-04-16,2,155,2,-35.338,143.554,stay,To book,Dec 2026,,N,N,,,,Lauren's parents,,
+mildura,7,VIC,VIC,Mildura,2027-04-16,2027-04-18,2,220,3,-34.185,142.163,stay,To book,Dec 2026,,N,N,,,,Lauren's parents,,
+renmark,8,SA,SA,Renmark,2027-04-18,2027-04-21,3,140,2,-34.176,140.747,stay,Flexible,,,N,N,,Riverland,,Lauren's parents,Tue–Thu,
+barossa,9,SA,SA,Barossa,2027-04-21,2027-04-26,5,150,2,-34.524,138.959,stay,Flexible,,,N,N,,Anzac Day 25 Apr,,Lauren's parents,Tue–Thu,
+adelaide,10,SA,SA,Adelaide,2027-04-26,2027-05-03,7,70,1,-34.929,138.601,stay,Flexible,,,N,N,,"Ute service, zoo, Glenelg",,Lauren's parents,Tue–Thu,
+melrose,11,SA,SA,Melrose,2027-05-03,2027-05-05,2,270,3.5,-32.825,138.188,stay,Flexible,,,N,N,,Mt Remarkable,,Lauren's parents,,
+wilpena-pound,12,SA,SA,Wilpena Pound,2027-05-05,2027-05-10,5,170,2,-31.528,138.605,stay,To book,Dec 2026,,N,N,,Flinders Ranges,,Lauren's parents,Tue–Thu,
+whyalla,13,SA,SA,Whyalla,2027-05-10,2027-05-11,1,240,3,-33.033,137.584,transit,Flexible,,,N,N,,Transit,,Lauren's parents,,
+port-lincoln-coffin-bay,14,SA,SA,Port Lincoln & Coffin Bay,2027-05-11,2027-05-17,6,280,3.5,-34.728,135.873,stay,Flexible,,,N,N,,Pharmacy stop ~14 May,,Lauren's parents,Tue–Thu,
+streaky-bay,15,SA,SA,Streaky Bay,2027-05-17,2027-05-19,2,300,4,-32.797,134.211,stay,Flexible,,,N,N,,Sea lions at Baird Bay,,Lauren's parents,,
+ceduna,16,SA,SA,Ceduna,2027-05-19,2027-05-20,1,110,1.5,-32.127,133.676,stay,Flexible,,,N,N,,Eat fruit/veg before WA quarantine,,Lauren's parents,,
+nullarbor-roadhouse,17,Nullarbor,SA,Nullarbor Roadhouse,2027-05-20,2027-05-21,1,295,3.5,-31.448,130.899,stay,Flexible,,,N,N,,Head of Bight,,Lauren's parents,,
+eucla,18,Nullarbor,WA,Eucla,2027-05-21,2027-05-22,1,200,2.5,-31.677,128.889,stay,Flexible,,,N,N,,,,Lauren's parents,,
+caiguna,19,Nullarbor,WA,Caiguna,2027-05-22,2027-05-23,1,340,4.5,-32.270,125.489,stay,Flexible,,,N,N,,,,Lauren's parents,,
+norseman,20,Nullarbor,WA,Norseman,2027-05-23,2027-05-24,1,370,4.5,-32.197,121.779,stay,Flexible,,,N,N,,,,Lauren's parents,,
+esperance-1,21,South-west WA,WA,Esperance (town),2027-05-24,2027-05-25,1,205,2.5,-33.861,121.891,stay,Flexible,,,N,N,,"Night before Lucky Bay, half work day",,Lauren's parents,Half day,
+lucky-bay,22,South-west WA,WA,Lucky Bay (Cape Le Grand NP),2027-05-25,2027-05-28,3,55,0.5,-33.994,122.232,stay,Booked,,,Y,N,,"2 sites, no work, arrive early",,Lauren's parents,No work,
+esperance-2,23,South-west WA,WA,Esperance (town),2027-05-28,2027-05-31,3,55,0.5,-33.861,121.891,stay,Flexible,,,N,N,,,,Lauren's parents,Tue–Thu,
+hopetoun,24,South-west WA,WA,Hopetoun,2027-05-31,2027-06-02,2,190,2.5,-33.950,120.126,stay,Flexible,,,N,N,,Fitzgerald River NP,,Lauren's parents,,
+albany,25,South-west WA,WA,Albany,2027-06-02,2027-06-07,5,300,4,-35.023,117.881,stay,To book,Now,,N,N,,WA Day long weekend,,Lauren's parents,Tue–Thu,
+denmark,26,South-west WA,WA,Denmark,2027-06-07,2027-06-10,3,55,0.5,-34.961,117.353,stay,Flexible,,,N,N,,,,Lauren's parents,Tue–Thu,
+walpole,27,South-west WA,WA,Walpole,2027-06-10,2027-06-13,3,65,1,-34.977,116.731,stay,Flexible,,,N,N,,Valley of the Giants,,Lauren's parents,Tue–Thu,
+pemberton,28,South-west WA,WA,Pemberton,2027-06-13,2027-06-15,2,120,1.5,-34.444,116.036,stay,Flexible,,,N,N,,Karri forests,,Lauren's parents,,
+margaret-river-busselton,29,South-west WA,WA,Margaret River & Busselton,2027-06-15,2027-06-22,7,130,1.5,-33.955,115.075,stay,Flexible,,,N,N,,Sister slot option,,"Lauren's parents, possibly Lauren's sister",Tue–Thu,
+perth,30,Perth,WA,Perth,2027-06-22,2027-07-03,11,270,3.5,-31.952,115.861,stay,To book,Dec 2026,,Y,N,,"Rottnest Island, friends",,"Lauren's parents, Archy's parents (~1 week)",Tue–Thu,
+cervantes,31,Coral Coast,WA,Cervantes,2027-07-03,2027-07-05,2,200,2.5,-30.497,115.067,stay,To book,Now,,N,N,,"Pinnacles, WA school holidays 3–18 Jul",,Lauren's parents,,
+geraldton,32,Coral Coast,WA,Geraldton,2027-07-05,2027-07-06,1,220,3,-28.774,114.615,stay,Flexible,,,N,N,,,,Lauren's parents,,
+kalbarri,33,Coral Coast,WA,Kalbarri,2027-07-06,2027-07-09,3,165,2,-27.711,114.165,stay,To book,Now,,N,N,,Skywalk,,Lauren's parents,Tue–Thu,
+monkey-mia,34,Coral Coast,WA,Monkey Mia,2027-07-09,2027-07-12,3,400,5,-25.792,113.716,stay,To book,Now,,N,N,,Dolphins,,Lauren's parents,Tue–Thu,
+carnarvon,35,Coral Coast,WA,Carnarvon,2027-07-12,2027-07-13,1,330,4,-24.884,113.661,stay,Flexible,,,N,N,,Pharmacy stop option,,Lauren's parents,,
+coral-bay,36,Coral Coast,WA,Coral Bay,2027-07-13,2027-07-17,4,230,3,-23.142,113.770,stay,To book,Now,,N,N,,,,Lauren's parents,Tue–Thu,
+exmouth,37,Coral Coast,WA,Exmouth (town),2027-07-17,2027-07-20,3,150,2,-21.931,114.123,stay,To book,Now,,N,N,,Buffer before Cape Range,,Lauren's parents,Tue–Thu,
+cape-range-np,38,Coral Coast,WA,Cape Range NP,2027-07-20,2027-07-27,7,50,0.5,-22.027,113.924,stay,To book,5 Jan 2027 12pm AEST,,Y,N,,Whale shark swim,,Lauren's parents,Tue–Thu,
+nanutarra-roadhouse,39,Pilbara,WA,Nanutarra Roadhouse,2027-07-27,2027-07-28,1,280,3.5,-22.544,115.497,transit,Flexible,,,N,N,,Transit,,Lauren's parents,,
+tom-price,40,Pilbara,WA,Tom Price,2027-07-28,2027-07-30,2,330,4,-22.694,117.795,stay,Flexible,,,N,N,,Restock,,Lauren's parents,,
+karijini-dales,41,Pilbara,WA,Karijini (Dales campground),2027-07-30,2027-08-04,5,100,1.5,-22.479,118.548,stay,To book,31 Jan 2027 2am AEST,,Y,N,,No work days,,Lauren's parents,No work,
+port-hedland,42,Pilbara,WA,Port Hedland,2027-08-04,2027-08-06,2,330,4,-20.311,118.606,stay,Flexible,,,N,N,,,,Lauren's parents,,
+eighty-mile-beach,43,Pilbara,WA,Eighty Mile Beach,2027-08-06,2027-08-09,3,250,3,-19.756,120.668,stay,To book,Now,,N,N,,,,Lauren's parents,Tue–Thu,
+broome,44,Kimberley,WA,Broome,2027-08-09,2027-08-20,11,370,4.5,-17.955,122.240,stay,To book,Now,,Y,N,,"Pearl farm, Horizontal Falls, Broome Cup ~14 Aug",,Lauren's parents,Tue–Thu,
+derby,45,Kimberley,WA,Derby,2027-08-20,2027-08-24,4,220,3,-17.304,123.629,stay,Flexible,,,Y,N,,Gibb River Rd day trip: Windjana & Tunnel Creek,,Lauren's parents,Tue–Thu,"Windjana Gorge (-17.410, 124.937); Tunnel Creek (-17.611, 125.148)"
+fitzroy-crossing,46,Kimberley,WA,Fitzroy Crossing,2027-08-24,2027-08-26,2,260,3.5,-18.196,125.567,stay,Flexible,,,N,N,,Geikie Gorge,,Lauren's parents,,
+halls-creek,47,Kimberley,WA,Halls Creek,2027-08-26,2027-08-29,3,290,3.5,-18.225,127.669,stay,Flexible,,,Y,N,,Wolfe Creek Crater day trip,,Lauren's parents,Tue–Thu,"Wolfe Creek Crater (-19.172, 127.795)"
+kununurra,48,Kimberley,WA,Kununurra,2027-08-29,2027-09-08,10,360,4.5,-15.773,128.739,stay,To book,Dec 2026,,Y,N,,"Gibb River Rd: El Questro, Emma Gorge; Lake Argyle",,Lauren's parents,Tue–Thu,
+timber-creek,49,NT & home,NT,Timber Creek,2027-09-08,2027-09-09,1,225,3,-15.648,130.481,transit,Flexible,,,N,N,,Transit,,,,
+katherine,50,NT & home,NT,Katherine,2027-09-09,2027-09-14,5,290,3.5,-14.465,132.264,stay,Flexible,,,N,N,,Nitmiluk Gorge; pharmacy stop ~14 Sep,,,Tue–Thu,
+mataranka,51,NT & home,NT,Mataranka,2027-09-14,2027-09-16,2,110,1.5,-14.923,133.064,stay,Flexible,,,N,N,,Thermal pool,,,,
+daly-waters,52,NT & home,NT,Daly Waters,2027-09-16,2027-09-17,1,165,2,-16.254,133.369,transit,Flexible,,,N,N,,Transit,,,,
+tennant-creek,53,NT & home,NT,Tennant Creek,2027-09-17,2027-09-18,1,400,5,-19.648,134.190,transit,Flexible,,,N,N,,Transit,,,,
+barkly-homestead,54,NT & home,NT,Barkly Homestead,2027-09-18,2027-09-19,1,210,2.5,-19.711,135.828,transit,Flexible,,,N,N,,Transit,,,,
+mt-isa,55,NT & home,QLD,Mt Isa,2027-09-19,2027-09-21,2,450,5.5,-20.726,139.492,stay,Flexible,,,N,N,,,,,,
+winton,56,NT & home,QLD,Winton,2027-09-21,2027-09-23,2,460,6,-22.389,143.038,stay,Flexible,,,N,N,,Dinosaurs,,,,
+longreach,57,NT & home,QLD,Longreach,2027-09-23,2027-09-25,2,180,2.5,-23.442,144.249,stay,Flexible,,,N,N,,Stockman's Hall of Fame,,,,
+blackall,58,NT & home,QLD,Blackall,2027-09-25,2027-09-26,1,210,2.5,-24.424,145.465,transit,Flexible,,,N,N,,Transit,,,,
+morven,59,NT & home,QLD,Morven,2027-09-26,2027-09-27,1,300,4,-26.416,147.112,transit,Flexible,,,N,N,,Transit,,,,
+roma,60,NT & home,QLD,Roma,2027-09-27,2027-09-28,1,200,2.5,-26.570,148.787,transit,Flexible,,,N,N,,Transit,,,,
+brisbane-home,61,NT & home,QLD,Brisbane (home),2027-09-28,,0,480,6,-27.470,153.025,home,,,,N,N,,Home,,,,
