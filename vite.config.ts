@@ -30,8 +30,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell, template CSV and the bundled Australia outline are saved for offline use.
-        globPatterns: ['**/*.{js,css,html,svg,png,csv,geojson,txt}'],
+        // App shell, template CSVs (itinerary and day trips), the Australia outline and day-trip road routes are saved for offline use.
+        globPatterns: ['**/*.{js,css,html,svg,png,csv,geojson,txt}', 'data/*.json'],
         // config.json is checked online first so a new Sheet link is picked up, with a saved copy for offline.
         globIgnores: ['config.json'],
         navigateFallback: `${BASE}index.html`,

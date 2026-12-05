@@ -7,7 +7,8 @@ import { StopCard } from './components/StopCard';
 import { DEFAULT_FILTERS, StopList, type Filters } from './components/StopList';
 import { TodayView } from './components/TodayView';
 import { formatTimestamp, todayDay } from './lib/dates';
-import { loadTrip, readSaved, type LoadOutcome, type SavedData } from './lib/load';
+import { DAY_TRIPS_KEY, loadTrip, readSaved, type LoadOutcome, type SavedData } from './lib/load';
+import { linkOutings, parseOutingsCsv, type OutingView, type RouteFile } from './lib/outings';
 import { parseTripCsv } from './lib/csv';
 import { tripStats } from './lib/stats';
 import { currentStopId, whereAreWe } from './lib/today';
@@ -42,6 +43,8 @@ function useToday() {
 
 interface DataState {
   data: SavedData | null;
+  dayTrips: SavedData | null;
+  dayTripsError: string | null;
   stops: Stop[];
   warnings: string[];
   error: string | null;
@@ -53,7 +56,16 @@ function useTripData() {
   const [state, setState] = useState<DataState>(() => {
     const saved = readSaved(localStorage);
     const parsed = saved ? parseTripCsv(saved.csv) : null;
-    return { data: saved, stops: parsed?.stops ?? [], warnings: parsed?.warnings ?? [], error: null, networkError: false, loading: true };
+    return {
+      data: saved,
+      dayTrips: readSaved(localStorage, DAY_TRIPS_KEY),
+      dayTripsError: null,
+      stops: parsed?.stops ?? [],
+      warnings: parsed?.warnings ?? [],
+      error: null,
+      networkError: false,
+      loading: true,
+    };
   });
   const lastAttempt = useRef(0);
   const inFlight = useRef(false);
@@ -67,12 +79,14 @@ function useTripData() {
     try {
       out = await loadTrip({ fetch: window.fetch.bind(window), storage: localStorage, baseUrl: import.meta.env.BASE_URL, now: () => new Date() });
     } catch (e) {
-      out = { data: readSaved(localStorage), parsed: null, fresh: false, error: String(e), networkError: false };
+      out = { data: readSaved(localStorage), parsed: null, fresh: false, error: String(e), networkError: false, dayTrips: readSaved(localStorage, DAY_TRIPS_KEY) };
       out.parsed = out.data ? parseTripCsv(out.data.csv) : null;
     }
     inFlight.current = false;
     setState({
       data: out.data,
+      dayTrips: out.dayTrips ?? null,
+      dayTripsError: out.dayTripsError ?? null,
       stops: out.parsed?.stops ?? [],
       warnings: out.parsed?.warnings ?? [],
       error: out.error,
@@ -102,8 +116,36 @@ function useTripData() {
   return { ...state, refresh };
 }
 
+/** Saved road routes for day trips (bundled, saved offline by the service worker). */
+function useRoutes() {
+  const [routes, setRoutes] = useState<RouteFile | null>(null);
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}data/day-trip-routes.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setRoutes(j && typeof j === 'object' && j.routes ? (j as RouteFile) : null))
+      .catch(() => setRoutes(null));
+  }, []);
+  return routes;
+}
+
 export default function App() {
-  const { data, stops, warnings, error, networkError, loading, refresh } = useTripData();
+  const { data, dayTrips, dayTripsError, stops, warnings: tripWarnings, error, networkError, loading, refresh } = useTripData();
+  const routeFile = useRoutes();
+  const routes = useMemo(() => routeFile?.routes ?? {}, [routeFile]);
+  const { outings, warnings } = useMemo(() => {
+    const p = dayTrips ? parseOutingsCsv(dayTrips.csv) : null;
+    const linked = linkOutings(p?.outings ?? [], stops);
+    return {
+      outings: linked.views,
+      warnings: [
+        ...tripWarnings,
+        ...(p?.warnings ?? []),
+        ...(stops.length ? linked.warnings : []),
+        ...(dayTripsError ? [`Day trips couldn't be updated: ${dayTripsError}${dayTrips ? ' Showing the saved copy.' : ''}`] : []),
+      ],
+    };
+  }, [dayTrips, dayTripsError, stops, tripWarnings]);
+  const outingsFor = useCallback((id: string): OutingView[] => outings.filter((o) => o.base.id === id), [outings]);
   const online = useOnline();
   const today = useToday();
   const [tab, setTab] = useState<Tab>('stops');
@@ -172,6 +214,7 @@ export default function App() {
         )}
         <div className="data-meta small">
           <span>Source: {data ? (data.source === 'sheet' ? 'Google Sheet' : 'bundled template') : '—'}</span>
+          <span>Day trips: {dayTrips ? (dayTrips.source === 'sheet' ? 'Google Sheet tab' : 'bundled file') : '—'}</span>
           <span>
             Last fetched: <time dateTime={data?.fetchedAt}>{formatTimestamp(data?.fetchedAt)}</time>
           </span>
@@ -195,7 +238,7 @@ export default function App() {
           <MapView stops={stops} selectedId={selectedId} currentId={currentId} onSelect={select} online={online} />
           {selected && (
             <div className="card-dock">
-              <StopCard stop={selected} isCurrent={selected.id === currentId} onClose={() => setSelectedId(null)} />
+              <StopCard stop={selected} isCurrent={selected.id === currentId} onClose={() => setSelectedId(null)} outings={outingsFor(selected.id)} routes={routes} />
             </div>
           )}
           <aside className="side">
@@ -233,7 +276,7 @@ export default function App() {
               )}
               {tab === 'today' && <TodayView info={info} today={today} onSelect={selectAndShow} />}
               {tab === 'bookings' && <BookingsView stops={stops} onSelect={selectAndShow} />}
-              {tab === 'stats' && <StatsView stats={stats} />}
+              {tab === 'stats' && <StatsView stats={stats} outings={outings} routes={routes} />}
             </div>
             <footer className="foot fine">
               Public, view-only page: anyone with the link can see it and the Sheet data. Map: © OpenStreetMap contributors (online
@@ -242,7 +285,7 @@ export default function App() {
           </aside>
         </main>
       )}
-      {presenting && <Presentation stops={stops} stats={stats} onExit={() => setPresenting(false)} />}
+      {presenting && <Presentation stops={stops} stats={stats} outings={outings} routes={routes} onExit={() => setPresenting(false)} />}
     </div>
   );
 }

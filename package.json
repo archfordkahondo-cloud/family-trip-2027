@@ -9,7 +9,8 @@
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
     "typecheck": "tsc -p .",
-    "check:browser": "node tests/browser-check.cjs"
+    "check:browser": "node tests/browser-check.cjs",
+    "routes": "NODE_USE_ENV_PROXY=1 node --experimental-strip-types scripts/build-day-trip-routes.ts"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
