@@ -31,7 +31,8 @@ export default defineConfig({
       },
       workbox: {
         // App shell, template CSVs (itinerary and day trips), the Australia outline and day-trip road routes are saved for offline use.
-        globPatterns: ['**/*.{js,css,html,svg,png,csv,geojson,txt}', 'data/*.json'],
+        // The photo manifest (captions and credits) is saved too; the photos themselves are not, see below.
+        globPatterns: ['**/*.{js,css,html,svg,png,csv,geojson,txt}', 'data/*.json', 'trip-photo-galleries.json'],
         // config.json is checked online first so a new Sheet link is picked up, with a saved copy for offline.
         globIgnores: ['config.json'],
         navigateFallback: `${BASE}index.html`,
@@ -42,6 +43,16 @@ export default defineConfig({
             urlPattern: /\/family-trip-2027\/config\.json$/,
             handler: 'NetworkFirst',
             options: { cacheName: 'app-config', networkTimeoutSeconds: 5, expiration: { maxEntries: 2 } },
+          },
+          {
+            // Destination photos: served from the offline photo cache when someone has downloaded them
+            // (📷 Photos in the app), otherwise from the network. Viewing a photo never saves it:
+            // the cache name must match PHOTO_CACHE in src/lib/photoCache.ts.
+            urlPattern: /\/family-trip-2027\/trip-photos\//,
+            handler: async ({ request }: { request: Request }) => {
+              const saved = await caches.match(request, { cacheName: 'trip-photos-v1' });
+              return saved ?? fetch(request);
+            },
           },
           // Deliberately no rule for tile.openstreetmap.org: OSM tiles are never saved for offline use.
         ],

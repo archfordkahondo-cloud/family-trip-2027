@@ -13,6 +13,10 @@ import { parseTripCsv } from './lib/csv';
 import { tripStats } from './lib/stats';
 import { currentStopId, whereAreWe } from './lib/today';
 import type { Stop } from './lib/types';
+import { asManifest, bindPhotos, MANIFEST_PATH, type Gallery, type PhotoManifest } from './lib/photos';
+import { dropOldPhotoCaches } from './lib/photoCache';
+import { PhotoGallery } from './components/PhotoGallery';
+import { PhotoCredits, PhotoDownloads } from './components/PhotoPanels';
 
 type Tab = 'stops' | 'today' | 'bookings' | 'stats';
 const FOCUS_REFRESH_MS = 5 * 60_000;
@@ -128,6 +132,19 @@ function useRoutes() {
   return routes;
 }
 
+/** The researched photo manifest (saved offline with the app; the photos themselves are not). */
+function usePhotoManifest() {
+  const [m, setM] = useState<PhotoManifest | null>(null);
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}${MANIFEST_PATH}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setM(asManifest(j)))
+      .catch(() => setM(null));
+    dropOldPhotoCaches().catch(() => {});
+  }, []);
+  return m;
+}
+
 export default function App() {
   const { data, dayTrips, dayTripsError, stops, warnings: tripWarnings, error, networkError, loading, refresh } = useTripData();
   const routeFile = useRoutes();
@@ -145,6 +162,12 @@ export default function App() {
       ],
     };
   }, [dayTrips, dayTripsError, stops, tripWarnings]);
+  const manifest = usePhotoManifest();
+  const photos = useMemo(() => bindPhotos(manifest, stops, outings), [manifest, stops, outings]);
+  const allWarnings = useMemo(() => [...warnings, ...(stops.length ? photos.warnings : [])], [warnings, photos, stops.length]);
+  const [viewing, setViewing] = useState<{ g: Gallery; place: string; dates: string } | null>(null);
+  const [photoPanel, setPhotoPanel] = useState<'downloads' | 'credits' | null>(null);
+  const openGallery = useCallback((g: Gallery, place: string, dates: string) => setViewing({ g, place, dates }), []);
   const outingsFor = useCallback((id: string): OutingView[] => outings.filter((o) => o.base.id === id), [outings]);
   const online = useOnline();
   const today = useToday();
@@ -170,11 +193,11 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !presenting) setSelectedId(null);
+      if (e.key === 'Escape' && !presenting && !viewing && !photoPanel) setSelectedId(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [presenting]);
+  }, [presenting, viewing, photoPanel]);
 
   const offline = !online || networkError;
 
@@ -189,6 +212,11 @@ export default function App() {
           <button className="btn" onClick={() => refresh()} disabled={loading} aria-label="Refresh trip data">
             {loading ? 'Refreshing…' : '↻ Refresh'}
           </button>
+          {manifest && (
+            <button className="btn" onClick={() => setPhotoPanel('downloads')} aria-label="Photos: offline downloads and credits">
+              📷<span className="btn-label"> Photos</span>
+            </button>
+          )}
           <button className="btn btn-primary" onClick={() => setPresenting(true)} disabled={!stops.length}>
             ▶ Present
           </button>
@@ -218,10 +246,10 @@ export default function App() {
           <span>
             Last fetched: <time dateTime={data?.fetchedAt}>{formatTimestamp(data?.fetchedAt)}</time>
           </span>
-          {warnings.length > 0 && (
+          {allWarnings.length > 0 && (
             <details className="warn-details">
-              <summary>⚠ {warnings.length} data note{warnings.length > 1 ? 's' : ''}</summary>
-              <ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+              <summary>⚠ {allWarnings.length} data note{allWarnings.length > 1 ? 's' : ''}</summary>
+              <ul>{allWarnings.map((w) => <li key={w}>{w}</li>)}</ul>
             </details>
           )}
         </div>
@@ -238,7 +266,16 @@ export default function App() {
           <MapView stops={stops} selectedId={selectedId} currentId={currentId} onSelect={select} online={online} />
           {selected && (
             <div className="card-dock">
-              <StopCard stop={selected} isCurrent={selected.id === currentId} onClose={() => setSelectedId(null)} outings={outingsFor(selected.id)} routes={routes} />
+              <StopCard
+                stop={selected}
+                isCurrent={selected.id === currentId}
+                onClose={() => setSelectedId(null)}
+                outings={outingsFor(selected.id)}
+                routes={routes}
+                gallery={photos.byStop.get(selected.id)}
+                outingGalleries={photos.byOuting}
+                onOpenGallery={openGallery}
+              />
             </div>
           )}
           <aside className="side">
@@ -281,11 +318,35 @@ export default function App() {
             <footer className="foot fine">
               Public, view-only page: anyone with the link can see it and the Sheet data. Map: © OpenStreetMap contributors (online
               only) · outline from Natural Earth (public domain). Drive times are estimates.
+              {manifest && (
+                <>
+                  {' '}Destination photos: Wikimedia Commons and Flickr contributors,{' '}
+                  <button className="linkish" onClick={() => setPhotoPanel('credits')}>see photo credits</button>.
+                </>
+              )}
             </footer>
           </aside>
         </main>
       )}
-      {presenting && <Presentation stops={stops} stats={stats} outings={outings} routes={routes} onExit={() => setPresenting(false)} />}
+      {presenting && (
+        <Presentation stops={stops} stats={stats} outings={outings} routes={routes} photos={photos} manifest={manifest} onExit={() => setPresenting(false)} />
+      )}
+      {viewing && (
+        <PhotoGallery
+          key={viewing.g.id + viewing.place}
+          gallery={viewing.g}
+          place={viewing.place}
+          dates={viewing.dates}
+          standalone
+          suspended={photoPanel != null}
+          onEnd={() => setViewing(null)}
+          onCredits={() => setPhotoPanel('credits')}
+        />
+      )}
+      {photoPanel === 'downloads' && manifest && (
+        <PhotoDownloads manifest={manifest} onClose={() => setPhotoPanel(null)} onCredits={() => setPhotoPanel('credits')} />
+      )}
+      {photoPanel === 'credits' && manifest && <PhotoCredits manifest={manifest} onClose={() => setPhotoPanel(null)} />}
     </div>
   );
 }

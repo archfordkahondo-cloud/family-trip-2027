@@ -110,7 +110,8 @@ No Google API keys, service accounts or the Sheet's normal editing link are need
 
 Day trips are in [`public/day-trips.csv`](public/day-trips.csv), with one row per destination: `outing_id`,
 `base_id` (the stop's `id`), `outing_title`, `date` (blank = to be decided), `lauren_parents` (`Y`, `N`, or blank to follow the
-stop's `joining` column), `seq`, `destination`, `lat`, `lng`, `travel_mode` (`drive` or `ferry`) and `notes`. Day trips add no
+stop's `joining` column), `seq`, `destination`, `lat`, `lng`, `travel_mode` (`drive` or `ferry`), `notes` and, optionally,
+`gallery_id` (the day trip's photo gallery; a tab without this column still works). Day trips add no
 nights, and their kilometres are kept separate from towing. Full details: [`docs/data-notes.md`](docs/data-notes.md).
 
 To edit them from Google Sheets, add the file as a second tab:
@@ -129,6 +130,21 @@ straight line with no distance.
 Keep the header row exactly as it is. Columns can't be renamed, but you can add extra columns to the right and the app
 will ignore them.
 
+### Destination photos
+
+Each main-trip stop from Moree to Kununurra, and each of the six planned day trips, has five researched destination photos.
+Tap a stop to see its photo cover and **📷 5 photos**; in presentation mode the photos open on arrival.
+
+- The photos and captions are in [`public/trip-photo-galleries.json`](public/trip-photo-galleries.json), with the image
+  files in `public/trip-photos/`. They are kept separate from the Sheet, so nothing needs adding to the Itinerary tab.
+- Photos are matched to stops by **place name + arrival date**. If you change a stop's name or arrival date in the Sheet, its
+  photos stop showing and a data note says so (nothing wrong is shown). Update `match_existing_stop` in the JSON to match.
+- The run home (Timber Creek to Brisbane) has no photos, on purpose.
+- Credits for every photo are in the app (**📷 Photos → Photo credits**, or the link at the bottom of the page) and in
+  [`docs/PHOTO_CREDITS.md`](docs/PHOTO_CREDITS.md). The captions and official visitor links are in
+  [`docs/PHOTO_RESEARCH.csv`](docs/PHOTO_RESEARCH.csv). The activities are ideas, not bookings, and the photos are
+  previews from different years. Recheck access and tours with the linked official sources before going.
+
 ## 4. Install on your phone and get ready for no signal
 
 Do this **while you have signal**:
@@ -145,6 +161,10 @@ Each device saves its own copy. Press Refresh before heading somewhere remote so
 
 **What works offline:** the stop list and cards, Today, Bookings, Stats, presentation mode, and a simple Australia outline
 map with the route line and every numbered stop.
+**Photos offline:** photos are *not* saved automatically (all of them are about 40 MB). While you have signal, press
+**📷 Photos** and download a region, or **Whole main trip**. It shows the size and progress, and has **↻ Retry** if any fail.
+**🗑 Clear downloaded photos** frees the space again. Offline, a photo that wasn't downloaded shows its caption and a
+**Skip this photo** button instead of the picture.
 **What doesn't:** the detailed street and terrain map. It needs signal, so offline you only get the outline. If a device has
 **never** opened the app while online, nothing is saved on it, so it cannot open the app offline.
 
@@ -159,11 +179,20 @@ map with the route line and every numbered stop.
      as tapping that stop's number.
      - When Lauren's parents are with us at both ends of a leg (from Echuca to Kununurra, going by the `joining` column),
        their white MU-X and caravan follow ours in single file.
+     - On arrival, the stop's **five photos** fill the screen, one at a time, with the place, dates, what it is and a
+       short caption. Next/back moves through the photos, and next after photo 5 goes on to the next stop. Back from
+       photo 1 returns to the map. Going backwards through the slides never replays an arrival or reopens photos.
+       **📷 5 photos** on the slide opens them again.
+     - Photo buttons: **▶ Autoplay** (about 6 seconds a photo) and **⏸ Pause**, **Hide captions** (or press **C**),
+       **⏭ Skip photos** (on to the next slide), **✕ Back to map** (or **Esc**), and **ⓘ Photo credit**.
    - **a slide for each day trip**, straight after its base and before the next overnight stop. That covers Rottnest
      after Perth, the Gibb River Road after Derby, Wolfe Creek after Halls Creek, and El Questro, Emma Gorge and Lake
      Argyle after Kununurra.
      - The caravans stay parked at camp. Only the cars that are going drive out, on a dotted green line, pause at each
        place, and drive back. Rottnest uses a ferry, shown as a dashed blue line.
+     - The cars wait at each place while its photos show, then drive back. The Gibb River Road trip shares its five
+       photos between Windjana Gorge (1–3) and Tunnel Creek (4–5). For Rottnest, the photos show while the ferry is at
+       the island; the cars and caravans stay on the mainland. **⏭ Skip photos** skips the rest of that day trip's photos.
      - After the last day trip from a base, the caravans are hitched up again.
      - Buttons on the slide: **▶ Play day trip**, **↻ Replay**, and **⏭ Skip day trips**, which jumps to the next
        overnight stop.
@@ -176,7 +205,8 @@ map with the route line and every numbered stop.
 4. Exit with **Esc** or the **✕ Exit** button (top right).
 
 If your device is set to reduce motion, the map jumps instead of flying, the route appears without animation, and the
-vehicles are shown parked at each stop. Day trips are drawn in full and wait for **▶ Play day trip**.
+vehicles are shown parked at each stop. Day trips are drawn in full and wait for **▶ Play day trip**. Photos change
+without a fade.
 
 ## 6. Good to know
 
@@ -212,6 +242,8 @@ npm run typecheck   # TypeScript check
 npm run build       # production build in dist/
 npm run preview     # serve dist/ at http://localhost:4173/family-trip-2027/
 npm run routes      # refresh saved road routes for day trips (needs internet)
+python3 scripts/fetch-trip-photos.py      # download any photo in the manifest that's missing (needs internet, Pillow)
+python3 scripts/update-photo-manifest.py  # then record the files' sizes and checksums in the manifest
 npm run check:browser  # with preview running: phone, TV, presentation, Sheet refresh, offline reload (needs Playwright)
 ```
 
@@ -222,4 +254,8 @@ npm run check:browser  # with preview running: phone, TV, presentation, Sheet re
 - The service worker saves the app, `trip-template.csv` and `data/australia-states.geojson`. It fetches `config.json`
   network-first, keeping a saved copy for offline. The last good trip data is kept in the browser's `localStorage`. There
   is intentionally no caching rule for OpenStreetMap tiles.
+- `trip-photo-galleries.json` is precached; the photos are not. They're saved only when someone downloads them, into the
+  versioned `trip-photos-v1` cache (`src/lib/photoCache.ts`), which the service worker reads first for
+  `/family-trip-2027/trip-photos/`. Viewing a photo never saves it. Photo URLs carry `?v=<checksum>` so a changed file
+  is never served from an old copy.
 - The deploy workflow is `.github/workflows/deploy.yml`.

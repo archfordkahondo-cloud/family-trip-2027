@@ -1,4 +1,5 @@
 import { formatRange } from '../lib/dates';
+import type { Gallery } from '../lib/photos';
 import { outingDateLabel, summarizeOuting, type OutingSummary, type OutingView, type SavedRoute } from '../lib/outings';
 
 /** Who goes, in words. */
@@ -22,7 +23,19 @@ export function outingRouteText(s: OutingSummary): string {
   return parts.join('. ');
 }
 
-export function DayTripsFromHere({ outings, routes, compact = false }: { outings: OutingView[]; routes: Record<string, SavedRoute>; compact?: boolean }) {
+export function DayTripsFromHere({
+  outings,
+  routes,
+  compact = false,
+  galleries,
+  onOpenGallery,
+}: {
+  outings: OutingView[];
+  routes: Record<string, SavedRoute>;
+  compact?: boolean;
+  galleries?: Map<string, Gallery>;
+  onOpenGallery?: (g: Gallery, place: string, dates: string) => void;
+}) {
   if (!outings.length) return null;
   const base = outings[0].base;
   return (
@@ -33,6 +46,7 @@ export function DayTripsFromHere({ outings, routes, compact = false }: { outings
           const s = summarizeOuting(o, routes);
           const places = o.destinations.map((d) => d.name).join(' → ');
           const notes = o.destinations.map((d) => d.notes).filter(Boolean);
+          const g = galleries?.get(o.id);
           return (
             <li key={o.id} data-outing={o.id}>
               <div className="daytrip-title">
@@ -50,6 +64,12 @@ export function DayTripsFromHere({ outings, routes, compact = false }: { outings
               </div>
               {!compact && <div className="fine">{outingRouteText(s)}.</div>}
               {!compact && notes.length > 0 && <div className="fine">{notes.join(' · ')}</div>}
+              {g && onOpenGallery && !compact && (
+                <button className="btn btn-small daytrip-photos" onClick={() => onOpenGallery(g, `${g.name} · day trip from ${base.place}`, outingDateLabel(o))}>
+                  📷 {g.photos.length} photos
+                </button>
+              )}
+              {g?.research_note && !compact && <div className="fine">{g.research_note}</div>}
               {!compact && o.issues.length > 0 && (
                 <div className="issues" role="note"><strong>⚠</strong> {o.issues.join(' ')}</div>
               )}
