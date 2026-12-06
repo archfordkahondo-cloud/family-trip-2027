@@ -13,6 +13,17 @@ import { MustSee, StatusBadge } from './StatusBadge';
 import { StopBadges, StopFacts, stopNumClass } from './StopCard';
 import { travelsWithParents } from '../lib/convoy';
 import { rigSvg, type Rig } from '../lib/vehicles';
+import { photosByDestination, EMPTY_PHOTOS, type Gallery, type PhotoIndex, type PhotoManifest } from '../lib/photos';
+import { PhotoGallery, type GalleryEnd } from './PhotoGallery';
+import { PhotoCredits } from './PhotoPanels';
+
+interface OpenGallery {
+  gallery: Gallery;
+  indices?: number[];
+  place: string;
+  dates: string;
+  onEnd: (why: GalleryEnd) => void;
+}
 
 function Convoy({ rigs, text }: { rigs: Rig[]; text: string }) {
   return (
@@ -25,6 +36,8 @@ function Convoy({ rigs, text }: { rigs: Rig[]; text: string }) {
   );
 }
 
+const g5 = (g: Gallery) => `${g.photos.length} photos`;
+
 const NEXT_KEYS = new Set(['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n', 'N']);
 const PREV_KEYS = new Set(['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p', 'P']);
 
@@ -33,12 +46,16 @@ export function Presentation({
   stats,
   outings = [],
   routes = {},
+  photos = EMPTY_PHOTOS,
+  manifest = null,
   onExit,
 }: {
   stops: Stop[];
   stats: TripStats;
   outings?: OutingView[];
   routes?: Record<string, SavedRoute>;
+  photos?: PhotoIndex;
+  manifest?: PhotoManifest | null;
   onExit: () => void;
 }) {
   const slides = useMemo<PresentationSlide[]>(() => presentationSlides(stops, outings), [stops, outings]);
@@ -47,6 +64,22 @@ export function Presentation({
   const rootRef = useRef<HTMLDivElement>(null);
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<TripMap | null>(null);
+  const [gallery, setGalleryState] = useState<OpenGallery | null>(null);
+  const [credits, setCredits] = useState(false);
+  /** +1 after moving forwards, -1 backwards, 0 after a jump. Arrivals and photo stories only play going forwards. */
+  const dirRef = useRef(1);
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  /** Kept in step synchronously, so keys pressed straight after closing aren't lost. */
+  const galleryOpen = useRef(false);
+  const creditsOpen = useRef(false);
+  creditsOpen.current = credits;
+  const setGallery = useCallback((g: OpenGallery | null) => {
+    galleryOpen.current = !!g;
+    setGalleryState(g);
+  }, []);
+  /** Set by "Skip photos" during a day trip, so its later destinations don't open photos either. */
+  const skipOutingPhotos = useRef(false);
   const slide = slides[Math.min(i, slides.length - 1)];
   const home = stops.find((s) => s.isHome) ?? null;
   const prevOf = (stop: Stop) => {
@@ -54,15 +87,37 @@ export function Presentation({
     return k > 0 ? stops[k - 1] : home;
   };
 
-  const go = useCallback((d: number) => setI((x) => Math.max(0, Math.min(slides.length - 1, x + d))), [slides.length]);
+  const go = useCallback((d: number) => {
+    dirRef.current = Math.sign(d);
+    setI((x) => Math.max(0, Math.min(slides.length - 1, x + d)));
+  }, [slides.length]);
+  const jump = useCallback((k: number) => {
+    dirRef.current = 0;
+    setI(k);
+  }, []);
   /** Past the remaining day trips of this base, to the next overnight stop. */
   const skipDayTrips = useCallback(() => {
+    dirRef.current = 1;
     setI((x) => {
       let k = x + 1;
       while (k < slides.length - 1 && slides[k].kind === 'outing') k++;
       return Math.min(k, slides.length - 1);
     });
   }, [slides]);
+
+  const stopGallery = (stop: Stop, g: Gallery): OpenGallery => ({
+    gallery: g,
+    place: stop.place,
+    dates: formatRange(stop.startDay, stop.endDay),
+    onEnd: (why) => {
+      setGallery(null);
+      if (why === 'end' || why === 'skip') go(1);
+    },
+  });
+  const replayOuting = () => {
+    skipOutingPhotos.current = false;
+    mapRef.current?.playOuting();
+  };
 
   const exit = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -84,17 +139,20 @@ export function Presentation({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      // The photo story has its own keys; Home and End still jump (and close it).
+      if ((galleryOpen.current || creditsOpen.current) && e.key !== 'Home' && e.key !== 'End') return;
+      if ((e.key === 'Home' || e.key === 'End') && galleryOpen.current) setGallery(null);
       // Enter or Space on a focused button presses that button, not next slide.
       if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement)?.closest?.('button')) return;
       if (NEXT_KEYS.has(e.key)) { e.preventDefault(); go(1); }
       else if (PREV_KEYS.has(e.key)) { e.preventDefault(); go(-1); }
-      else if (e.key === 'Home') { e.preventDefault(); setI(0); }
-      else if (e.key === 'End') { e.preventDefault(); setI(slides.length - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); jump(0); }
+      else if (e.key === 'End') { e.preventDefault(); jump(slides.length - 1); }
       else if (e.key === 'Escape') { e.preventDefault(); exit(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, exit, slides.length]);
+  }, [go, jump, exit, slides.length]);
 
   // Touch swipe: left = next, right = previous.
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -127,15 +185,30 @@ export function Presentation({
     const m = mapRef.current;
     if (!m) return;
     m.invalidate();
+    if (galleryOpen.current) setGallery(null);
+    const forward = dirRef.current > 0;
     const wide = window.innerWidth >= 900;
     const padding: [number, number] = wide ? [60, 60] : [30, 30];
     if (slide.kind === 'group') m.showGroup(slide.stops.map((s) => s.id), { padding });
-    else if (slide.kind === 'stop') m.showStop(slide.stop.id, { padding });
+    else if (slide.kind === 'stop') {
+      const g = photosRef.current.byStop.get(slide.stop.id);
+      const stop = slide.stop;
+      // Arrive, then open the stop's photos; after the fifth photo, carry on to the next slide.
+      m.showStop(stop.id, {
+        padding,
+        animate: forward,
+        onArrived: forward && g ? () => setGallery(stopGallery(stop, g)) : undefined,
+      });
+    }
     else if (slide.kind === 'depart') m.showDeparture({ padding });
     else if (slide.kind === 'outing') {
       const o = slide.outing;
       const sum = summarizeOuting(o, routes);
       const atBase = parentsAt(o.base);
+      const g = photosRef.current.byOuting.get(o.id);
+      const names = o.destinations.filter((d) => d.lat != null && d.lng != null).map((d) => d.name);
+      const shares = g ? photosByDestination(g, names) : [];
+      skipOutingPhotos.current = false;
       m.showOuting(
         {
           base: o.base,
@@ -145,7 +218,27 @@ export function Presentation({
           vans: atBase ? 2 : 1,
           hitch: o.pos === o.count ? (atBase ? ['ute-van', 'suv-van'] : ['ute-van']) : null,
         },
-        { padding, autoplay: true },
+        {
+          padding,
+          autoplay: forward,
+          still: forward ? 'ready' : 'done',
+          // The cars wait at each destination while its photos show, then drive back to camp.
+          onArrive: (place, resume) => {
+            const share = shares[names.indexOf(place)] ?? [];
+            if (!g || !share.length || skipOutingPhotos.current) return resume();
+            setGallery({
+              gallery: g,
+              indices: share,
+              place: `${g.name} · day trip from ${o.base.place}`,
+              dates: outingDateLabel(o),
+              onEnd: (why) => {
+                setGallery(null);
+                if (why === 'skip') skipOutingPhotos.current = true;
+                resume();
+              },
+            });
+          },
+        },
         setOutingState,
       );
     }
@@ -209,6 +302,11 @@ export function Presentation({
               Stop {slide.stop.index} · {formatRange(slide.stop.startDay, slide.stop.endDay)} · {plural(slide.stop.nights, 'night')}
             </p>
             <StopBadges stop={slide.stop} />
+            {photos.byStop.get(slide.stop.id) && (
+              <button className="btn pres-photos-btn" onClick={() => setGallery(stopGallery(slide.stop, photos.byStop.get(slide.stop.id)!))}>
+                📷 {g5(photos.byStop.get(slide.stop.id)!)}
+              </button>
+            )}
             {travelsWithParents(prevOf(slide.stop), slide.stop) ? (
               <Convoy rigs={['ute-van', 'suv-van']} text="Our D-Max and van, with Lauren’s parents’ MU-X and van following" />
             ) : (
@@ -241,8 +339,20 @@ export function Presentation({
               </p>
               <Convoy rigs={ferryOnly ? ['ferry'] : o.withParents ? ['ute', 'suv'] : ['ute']} text={outingWho(o, sum)} />
               <div className="pres-outing-controls" role="group" aria-label="Day trip controls">
-                <button className="btn btn-primary" onClick={() => mapRef.current?.playOuting()} disabled={outingState !== 'ready'}>▶ Play day trip</button>
-                <button className="btn" onClick={() => mapRef.current?.playOuting()} disabled={outingState === 'ready'}>↻ Replay</button>
+                <button className="btn btn-primary" onClick={replayOuting} disabled={outingState !== 'ready'}>▶ Play day trip</button>
+                <button className="btn" onClick={replayOuting} disabled={outingState === 'ready'}>↻ Replay</button>
+                {photos.byOuting.get(o.id) && (
+                  <button
+                    className="btn pres-photos-btn"
+                    disabled={outingState === 'playing'}
+                    onClick={() => {
+                      const g = photos.byOuting.get(o.id)!;
+                      setGallery({ gallery: g, place: `${g.name} · day trip from ${o.base.place}`, dates: outingDateLabel(o), onEnd: () => setGallery(null) });
+                    }}
+                  >
+                    📷 {g5(photos.byOuting.get(o.id)!)}
+                  </button>
+                )}
                 <button className="btn" onClick={skipDayTrips}>⏭ Skip day trips</button>
                 <span className="pres-outing-state" aria-live="polite">
                   {outingState === 'playing' ? 'Playing…' : outingState === 'done' ? (o.pos === o.count ? 'Back at camp, hitched up' : 'Back at camp') : ''}
@@ -316,6 +426,19 @@ export function Presentation({
         <button className="pres-btn" onClick={() => go(1)} disabled={i === slides.length - 1} aria-label="Next slide">›</button>
       </div>
       <button className="pres-exit" onClick={exit}>✕ Exit</button>
+      {gallery && (
+        <PhotoGallery
+          key={`${gallery.gallery.id}-${gallery.indices?.join('.') ?? 'all'}`}
+          gallery={gallery.gallery}
+          indices={gallery.indices}
+          place={gallery.place}
+          dates={gallery.dates}
+          onEnd={gallery.onEnd}
+          suspended={credits}
+          onCredits={manifest ? () => setCredits(true) : undefined}
+        />
+      )}
+      {credits && manifest && <PhotoCredits manifest={manifest} onClose={() => setCredits(false)} />}
     </div>
   );
 }

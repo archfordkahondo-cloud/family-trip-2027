@@ -5,6 +5,8 @@ import type { Stop } from '../lib/types';
 import { DayTripsFromHere } from './DayTrips';
 import { MustSee, StatusBadge } from './StatusBadge';
 import { ReminderText } from './ReminderText';
+import type { Gallery } from '../lib/photos';
+import { PhotoCover, VisitorIdeas } from './PhotoCover';
 
 export function stopNumClass(stop: Stop): string {
   return `stop-num num-${stop.isHome ? 'home' : stop.status.replace(' ', '').toLowerCase() || 'none'}`;
@@ -79,12 +81,19 @@ export function StopCard({
   onClose,
   outings = [],
   routes = {},
+  gallery,
+  outingGalleries,
+  onOpenGallery,
 }: {
   stop: Stop;
   isCurrent: boolean;
   onClose: () => void;
   outings?: OutingView[];
   routes?: Record<string, SavedRoute>;
+  /** This stop's photo story (main-trip stops only). */
+  gallery?: Gallery;
+  outingGalleries?: Map<string, Gallery>;
+  onOpenGallery?: (g: Gallery, place: string, dates: string) => void;
 }) {
   return (
     <section className="stop-card" aria-label={`Details for ${stop.place}`}>
@@ -101,9 +110,13 @@ export function StopCard({
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close details">✕</button>
       </header>
+      {gallery && onOpenGallery && (
+        <PhotoCover gallery={gallery} label={stop.place} onOpen={() => onOpenGallery(gallery, stop.place, formatRange(stop.startDay, stop.endDay))} />
+      )}
       <StopBadges stop={stop} isCurrent={isCurrent} />
       <StopFacts stop={stop} />
-      <DayTripsFromHere outings={outings} routes={routes} />
+      {gallery && <VisitorIdeas gallery={gallery} />}
+      <DayTripsFromHere outings={outings} routes={routes} galleries={outingGalleries} onOpenGallery={onOpenGallery} />
     </section>
   );
 }

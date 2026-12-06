@@ -157,6 +157,33 @@ puts Lauren's parents on every outing for now. El Questro and Emma Gorge are sep
 - On the ferry trip, the cars stay parked and a ferry crosses.
 - The drawings are simple shapes with no badges or logos.
 
+## Destination photos (`public/trip-photo-galleries.json`)
+
+- Source: the photo content pack prepared from the brief (research checked 6 December 2026), with its credits in
+  [`PHOTO_CREDITS.md`](PHOTO_CREDITS.md) and captions and official visitor links in [`PHOTO_RESEARCH.csv`](PHOTO_RESEARCH.csv).
+  The JSON is the pack's own file, minified; the only changes are listed below.
+- 53 galleries of exactly five distinct photos: 47 for main-trip stops (Moree to Kununurra), with the two Esperance town
+  stays sharing `esperance`, and six for the planned day trips. That's 48 stop bindings, six day-trip bindings, 54 cards,
+  265 photos and 270 photo slots. No home-leg galleries (Timber Creek onwards).
+- **Stop bindings** match on `match_existing_stop.place` + `start_date` (case and spacing ignored) to the app's own stop
+  ids. A binding that doesn't match exactly one stop is reported as a data note and shows nothing.
+- **Day trips** use the `gallery_id` column in `day-trips.csv`. A Sheet tab without that column still works: the manifest's
+  day trip is then matched by its base stop and name.
+- **Gibb River Road** (Windjana Gorge & Tunnel Creek) is one gallery. Its photos are shared between the two places by
+  title: 1–3 at Windjana Gorge and 4–5 at Tunnel Creek, counted 1/5 to 5/5, with none repeated.
+- **Images** are local WebP files under `public/trip-photos/<gallery>/0N.webp`, shown whole (`contain`) on a blurred copy of
+  the same photo, and never cropped, stretched or enlarged beyond the file's size.
+  - 15 files are the pack's own WebP files, checked against the pack's SHA-256.
+  - The other 250 were downloaded from each photo's `download_url` with `scripts/fetch-trip-photos.py`, resized to the
+    pack's listed size and saved as WebP (quality 80). Wikimedia refuses full-size *original* downloads from shared cloud
+    addresses (HTTP 429), and its response asks for its standard thumbnail sizes instead. So for the photos whose
+    `download_url` is an original, the same file was downloaded at Wikimedia's standard size (960/1280/1920 px) and then
+    resized.
+  - For each re-made file, the entry's `asset_bytes`, `asset_width`/`asset_height` and `sha256` describe the file we ship.
+    `fetched_from` gives the exact URL, and `modifications` says what was done. No photo was replaced, cropped or edited.
+- Research notes (seasons, closures, rough walks, optional paid tours) are shown in **Visitor ideas** on the stop card and
+  under each day trip, not on the slides.
+
 ## Map data and licences
 
 - **Offline outline**: `public/data/australia-states.geojson`, extracted from Natural Earth 1:10m admin-1 states and provinces,

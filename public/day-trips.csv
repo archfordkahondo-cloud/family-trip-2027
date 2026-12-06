@@ -1,8 +1,8 @@
-outing_id,base_id,outing_title,date,lauren_parents,seq,destination,lat,lng,travel_mode,notes
-derby-gibb-river-rd,derby,Gibb River Road: Windjana Gorge & Tunnel Creek,,,1,Windjana Gorge,-17.407,124.948,drive,Out along the Gibb River Road
-derby-gibb-river-rd,derby,,,,2,Tunnel Creek,-17.611,125.144,drive,
-halls-creek-wolfe-creek,halls-creek,Wolfe Creek Crater,,,1,Wolfe Creek Crater,-19.171,127.795,drive,
-kununurra-el-questro,kununurra,El Questro,,,1,El Questro Station,-16.008,127.981,drive,Gibb River Road area
-kununurra-emma-gorge,kununurra,Emma Gorge,,,1,Emma Gorge,-15.901,128.130,drive,Gibb River Road area
-kununurra-lake-argyle,kununurra,Lake Argyle,,,1,Lake Argyle,-16.111,128.741,drive,
-perth-rottnest,perth,Rottnest Island,,,1,Rottnest Island,-32.007,115.521,ferry,Ferry departure terminal to be decided
+outing_id,base_id,outing_title,date,lauren_parents,seq,destination,lat,lng,travel_mode,notes,gallery_id
+derby-gibb-river-rd,derby,Gibb River Road: Windjana Gorge & Tunnel Creek,,,1,Windjana Gorge,-17.407,124.948,drive,Out along the Gibb River Road,windjana-tunnel-creek
+derby-gibb-river-rd,derby,,,,2,Tunnel Creek,-17.611,125.144,drive,,
+halls-creek-wolfe-creek,halls-creek,Wolfe Creek Crater,,,1,Wolfe Creek Crater,-19.171,127.795,drive,,wolfe-creek
+kununurra-el-questro,kununurra,El Questro,,,1,El Questro Station,-16.008,127.981,drive,Gibb River Road area,el-questro
+kununurra-emma-gorge,kununurra,Emma Gorge,,,1,Emma Gorge,-15.901,128.130,drive,Gibb River Road area,emma-gorge
+kununurra-lake-argyle,kununurra,Lake Argyle,,,1,Lake Argyle,-16.111,128.741,drive,,lake-argyle
+perth-rottnest,perth,Rottnest Island,,,1,Rottnest Island,-32.007,115.521,ferry,Ferry departure terminal to be decided,rottnest

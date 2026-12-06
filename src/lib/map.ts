@@ -46,6 +46,8 @@ function pinHtml(s: Stop, opts: { selected: boolean; current: boolean; dim: bool
   return `<span class="${cls}">${s.isHome ? '⌂' : s.index}${star}</span>`;
 }
 
+/** Called when the cars (or ferry) reach a day-trip destination; the outing carries on when `resume` is called. */
+export type OutingArrive = (place: string, resume: () => void) => void;
 export type OutingState = 'ready' | 'playing' | 'done';
 
 export interface OutingScene {
@@ -429,7 +431,7 @@ export class TripMap {
 
   // ---------- Presentation: day trips ----------
 
-  private outing: { scene: OutingScene; onState: (s: OutingState) => void } | null = null;
+  private outing: { scene: OutingScene; onState: (s: OutingState) => void; onArrive?: OutingArrive } | null = null;
 
   /** Index of a stop in the route (home first), for drawing the route up to it. */
   private routeIndex(id: string): number {
@@ -478,16 +480,20 @@ export class TripMap {
    * to the base; the caravans stay parked there while the participating cars drive
    * out (or a ferry crosses), pause at each place and come back.
    */
-  showOuting(scene: OutingScene, opts: { padding?: L.PointExpression; autoplay?: boolean }, onState: (s: OutingState) => void) {
+  showOuting(
+    scene: OutingScene,
+    opts: { padding?: L.PointExpression; autoplay?: boolean; still?: OutingState; onArrive?: OutingArrive },
+    onState: (s: OutingState) => void,
+  ) {
     this.clearScene();
-    this.outing = { scene, onState };
+    this.outing = { scene, onState, onArrive: opts.onArrive };
     const pts = this.pathLatLngs();
     const at = this.routeIndex(scene.base.id);
     this.setFocus(this.pathStops().slice(0, at + 1).map((s) => s.id), scene.base.id);
     this.routeBase.setLatLngs(pts);
     this.route.setLatLngs(pts.slice(0, at + 1));
     onState('ready');
-    this.afterMove(() => (opts.autoplay && !prefersReducedMotion() ? this.playOuting() : this.outingStill('ready')));
+    this.afterMove(() => (opts.autoplay && !prefersReducedMotion() ? this.playOuting() : this.outingStill(opts.still ?? 'ready')));
     this.outingFlagsAndFrame(scene, opts.padding ?? [40, 40]);
   }
 
@@ -551,7 +557,18 @@ export class TripMap {
       const path = this.legPath(leg);
       const line = this.legLine(leg);
       const pause = leg.direction === 'out' ? 1100 : 400;
-      const next = () => this.later(() => runLeg(i + 1), pause);
+      const run = this.run;
+      // At each destination the presentation can hold the cars there (to show photos) until it calls resume.
+      const next = () => {
+        if (leg.direction === 'out' && o.onArrive) {
+          let resumed = false;
+          o.onArrive(leg.toName, () => {
+            if (resumed || run !== this.run) return;
+            resumed = true;
+            this.later(() => runLeg(i + 1), 400);
+          });
+        } else this.later(() => runLeg(i + 1), pause);
+      };
       if (leg.mode === 'ferry') {
         if (!waiting) {
           const parked = this.park(scene.cars, L.latLng(leg.from[0], leg.from[1]), null).map((m) => m.marker);
@@ -588,7 +605,7 @@ export class TripMap {
    * parents' when they are with us) drives the leg in from the previous stop.
    * Day trips from the stop have slides of their own (showOuting).
    */
-  showStop(id: string, opts: { padding?: L.PointExpression } = {}) {
+  showStop(id: string, opts: { padding?: L.PointExpression; animate?: boolean; onArrived?: () => void } = {}) {
     this.clearScene();
     const path = this.pathStops();
     const i = path.findIndex((s, k) => k > 0 && s.id === id);
@@ -607,14 +624,19 @@ export class TripMap {
     const b = L.latLngBounds(from ? [from, here] : [here]);
     b.extend(L.latLngBounds([here.lat - 1.2, here.lng - 1.5], [here.lat + 1.2, here.lng + 1.5]));
 
-    const animate = !prefersReducedMotion() && !!from;
+    // Coming back to a stop shows the rigs already parked: the arrival only plays going forwards.
+    const animate = opts.animate !== false && !prefersReducedMotion() && !!from;
+    const arrived = () => opts.onArrived?.();
     if (!animate) {
       this.route.setLatLngs(pts.slice(0, at + 1));
-      this.afterMove(() => this.park(rigs, here, from));
+      this.afterMove(() => {
+        this.park(rigs, here, from);
+        arrived();
+      });
     } else {
       this.route.setLatLngs(pts.slice(0, at));
       this.afterMove(() => {
-        this.drive([from!, here], rigs, { line: this.route, lineBefore: pts.slice(0, at - 1) }, () => {});
+        this.drive([from!, here], rigs, { line: this.route, lineBefore: pts.slice(0, at - 1) }, () => this.later(arrived, 500));
       });
     }
     this.frame(b.pad(0.15), opts.padding ?? [40, 40], 8);

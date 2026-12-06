@@ -10,7 +10,7 @@ import Papa from 'papaparse';
 import type { Stop } from './types';
 
 export const OUTING_COLUMNS = [
-  'outing_id', 'base_id', 'outing_title', 'date', 'lauren_parents', 'seq', 'destination', 'lat', 'lng', 'travel_mode', 'notes',
+  'outing_id', 'base_id', 'outing_title', 'date', 'lauren_parents', 'seq', 'destination', 'lat', 'lng', 'travel_mode', 'notes', 'gallery_id',
 ] as const;
 const REQUIRED = ['outing_id', 'base_id', 'destination', 'lat', 'lng'];
 
@@ -36,6 +36,8 @@ export interface Outing {
   /** Y/N from the outing's lauren_parents cell, or null to follow the base stop's joining column. */
   parentsSetting: boolean | null;
   destinations: OutingDestination[];
+  /** Optional photo gallery id from public/trip-photo-galleries.json (gallery_id column). */
+  galleryId: string;
   issues: string[];
 }
 
@@ -97,7 +99,7 @@ export function parseOutingsCsv(text: string): OutingParse {
     }
     let o = byId.get(id);
     if (!o) {
-      o = { id, baseId: get('base_id'), title: '', date: '', parentsSetting: null, destinations: [], issues: [] };
+      o = { id, baseId: get('base_id'), title: '', date: '', parentsSetting: null, destinations: [], galleryId: '', issues: [] };
       byId.set(id, o);
     }
     if (get('base_id') && o.baseId && get('base_id') !== o.baseId) {
@@ -107,6 +109,7 @@ export function parseOutingsCsv(text: string): OutingParse {
     // Outing-level cells: the first filled value counts.
     if (!o.title && get('outing_title')) o.title = get('outing_title');
     if (!o.date && get('date')) o.date = get('date');
+    if (!o.galleryId && get('gallery_id')) o.galleryId = get('gallery_id');
     const p = yn(get('lauren_parents'));
     if (p === undefined) o.issues.push(`lauren_parents "${get('lauren_parents')}" should be Y, N or blank.`);
     else if (p !== null && o.parentsSetting === null) o.parentsSetting = p;
