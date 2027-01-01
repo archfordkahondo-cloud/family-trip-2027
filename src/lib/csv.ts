@@ -1,12 +1,16 @@
 import Papa from 'papaparse';
 import { parseIsoDate } from './dates';
 import type { ParseResult, Status, Stop } from './types';
+import { builtInBookingLink, safeBookingUrl } from './bookingLinks';
 
 export const COLUMNS = [
   'id', 'order', 'region', 'state', 'place', 'start_date', 'end_date', 'nights', 'drive_km_in', 'drive_hrs_in',
   'lat', 'lng', 'stop_type', 'status', 'book_by', 'booking_ref', 'must_see', 'visited', 'highlights', 'notes',
-  'cost_est_aud', 'joining', 'work_days',
+  'cost_est_aud', 'joining', 'work_days', 'booking_url', 'booking_name',
 ] as const;
+
+/** Optional columns added after the Sheet was set up: no warning when they are missing. */
+const QUIET_OPTIONAL: readonly string[] = ['booking_url', 'booking_name'];
 
 /** Columns the app cannot work without. */
 export const REQUIRED_COLUMNS = ['id', 'order', 'region', 'place', 'start_date', 'end_date', 'lat', 'lng', 'status'];
@@ -71,7 +75,7 @@ export function parseTripCsv(text: string): ParseResult {
   const headers = parsed.meta.fields ?? [];
   const missing = REQUIRED_COLUMNS.filter((c) => !headers.includes(c));
   if (missing.length) fatal.push(`Missing required column(s): ${missing.join(', ')}.`);
-  const missingOptional = COLUMNS.filter((c) => !REQUIRED_COLUMNS.includes(c) && !headers.includes(c));
+  const missingOptional = COLUMNS.filter((c) => !REQUIRED_COLUMNS.includes(c) && !QUIET_OPTIONAL.includes(c) && !headers.includes(c));
   if (missingOptional.length && !missing.length) {
     warnings.push(`Optional column(s) not found, treated as blank: ${missingOptional.join(', ')}.`);
   }
@@ -158,6 +162,11 @@ export function parseTripCsv(text: string): ParseResult {
     const cost = num(costRaw);
     if (costRaw && cost == null) issues.push(`Cost "${costRaw}" is not a number.`);
 
+    const rawBookingUrl = get('booking_url');
+    const sheetBookingUrl = safeBookingUrl(rawBookingUrl);
+    if (rawBookingUrl && !sheetBookingUrl) issues.push('booking_url is not a web link (it must start with https://), so it is not shown.');
+    const builtIn = sheetBookingUrl ? null : builtInBookingLink(id, get('place'));
+
     const order = num(get('order'));
     if (order == null) issues.push('No order number; sorted by date instead.');
 
@@ -183,6 +192,9 @@ export function parseTripCsv(text: string): ParseResult {
       status,
       bookBy: get('book_by'),
       bookingRef: get('booking_ref'),
+      bookingUrl: sheetBookingUrl || builtIn?.url || '',
+      bookingName: sheetBookingUrl ? get('booking_name') : builtIn?.name ?? '',
+      bookingNote: builtIn ? `${builtIn.note} Checked ${builtIn.checked}.` : '',
       mustSee: mustSee ?? false,
       visited: visited ?? false,
       highlights: get('highlights'),

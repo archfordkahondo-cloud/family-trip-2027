@@ -98,6 +98,12 @@ Combined destinations use a clearly labelled representative point, never an inve
 | 60 | `roma` | Roma | -26.570 | 148.787 | Town centre | 1.2 km |
 | 61 | `brisbane-home` | Brisbane (home) | -27.470 | 153.025 | Representative: Brisbane city centre (deliberately not a home address) | 2.0 km |
 
+## Booking links
+
+- Optional itinerary columns `booking_url` and `booking_name`. A Sheet without them loads with no warning. Only `http(s)` links are shown; anything else is ignored and flagged on that stop.
+- Built-in official pages (`src/lib/bookingLinks.ts`), checked 1 Jan 2027: WA Parks (DBCA) pages for Lucky Bay, Cape Range NP and Dales (Karijini), which book through Park Stay WA, and wilpenapound.com.au, which redirects to the Discovery Parks Wilpena Pound page. The 180-day booking window note is quoted from the Lucky Bay and Dales pages only.
+- Not filled: every other stop. RAC Monkey Mia and Eighty Mile Beach timed out, and rottnestisland.com refused automated access, so no link was added rather than an unchecked one.
+
 ## Day trips (`public/day-trips.csv`)
 
 Day trips are a separate, linked dataset with one row per destination. They are not rows in the itinerary, so the 61 stops

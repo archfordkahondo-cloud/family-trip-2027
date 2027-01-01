@@ -24,6 +24,25 @@ export function StopBadges({ stop, isCurrent = false }: { stop: Stop; isCurrent?
   );
 }
 
+/** Opens the stop's booking page in a new tab. Renders nothing without a link. */
+export function BookLink({ stop, compact = false }: { stop: Stop; compact?: boolean }) {
+  if (!stop.bookingUrl) return null;
+  const label = stop.status === 'Booked' ? 'Booking page' : 'Book';
+  let host = '';
+  try { host = new URL(stop.bookingUrl).hostname.replace(/^www\./, ''); } catch { /* shown without host */ }
+  return (
+    <a
+      className={compact ? 'book-link book-link-compact' : 'book-link'}
+      href={stop.bookingUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${label} for ${stop.place} (opens ${host || 'website'} in a new tab)`}
+    >
+      {label} ↗{!compact && host && <span className="book-host"> {host}</span>}
+    </a>
+  );
+}
+
 /** The details list shared by the stop card and presentation mode. */
 export function StopFacts({ stop, showIssues = true }: { stop: Stop; showIssues?: boolean }) {
   const r = parseReminder(stop.bookBy);
@@ -49,6 +68,16 @@ export function StopFacts({ stop, showIssues = true }: { stop: Stop; showIssues?
               {stop.bookBy ? <ReminderText reminder={r} state={reminderState(r)} /> : '—'}
               {local && <div className="fine">On this device: {local}</div>}
               {stop.bookBy && <div className="fine">Our own reminder, not a confirmed booking opening time.</div>}
+            </dd>
+          </>
+        )}
+        {!stop.isHome && stop.bookingUrl && (
+          <>
+            <dt>Where to book</dt>
+            <dd>
+              <BookLink stop={stop} />
+              {stop.bookingName && <div className="fine">{stop.bookingName}</div>}
+              {stop.bookingNote && <div className="fine">{stop.bookingNote}</div>}
             </dd>
           </>
         )}

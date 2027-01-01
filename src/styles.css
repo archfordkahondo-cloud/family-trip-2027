@@ -221,6 +221,17 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 }
 .booking-main { display: flex; flex-direction: column; min-width: 0; }
 .booking-side { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 0.15rem; }
+.booking-row:has(.booking-link-row) .booking-btn, .booked-list li:has(.booking-link-row) .booking-btn { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.booking-link-row {
+  border: 1px solid var(--sand-3); border-top: 0; border-radius: 0 0 10px 10px; background: var(--card);
+  padding: 0.3rem 0.7rem; margin-bottom: 0.35rem; text-align: right;
+}
+.book-link {
+  display: inline-block; font-weight: 700; color: #fff; background: var(--tobook); border-radius: 6px;
+  padding: 0.2rem 0.6rem; text-decoration: none; min-height: 1.8rem; line-height: 1.4rem;
+}
+.book-link:hover, .book-link:focus-visible { filter: brightness(0.92); text-decoration: underline; }
+.book-host { font-weight: 400; opacity: 0.9; font-size: 0.85em; }
 .state-overdue .booking-btn { border-color: var(--danger); background: #fdf0ef; }
 .state-now .booking-btn { border-color: var(--tobook); }
 .reminder { display: inline-flex; flex-direction: column; align-items: flex-end; }

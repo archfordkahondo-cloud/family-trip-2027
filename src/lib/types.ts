@@ -26,6 +26,11 @@ export interface Stop {
   status: Status;
   bookBy: string;
   bookingRef: string;
+  /** Where to book (Sheet booking_url, else a checked built-in official page); blank if none. */
+  bookingUrl: string;
+  bookingName: string;
+  /** What the built-in official page says about booking; blank for Sheet links. */
+  bookingNote: string;
   mustSee: boolean;
   visited: boolean;
   highlights: string;
