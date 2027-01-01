@@ -11,7 +11,7 @@ function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => 
   const state = reminderState(r);
   const local = deviceTimeLabel(r);
   return (
-    <li className={`booking-row state-${state}`}>
+    <li data-stop={stop.id} className={`booking-row state-${state}`}>
       <button className="booking-btn" onClick={() => onSelect(stop.id)}>
         <span className="booking-main">
           <span className="stop-name">{stop.index}. {stop.place} <MustSee stop={stop} /></span>
@@ -30,11 +30,11 @@ function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => 
 
 export function BookingsView({ stops, onSelect }: { stops: Stop[]; onSelect: (id: string) => void }) {
   const g = groupBookings(stops);
-  const flexible = stops.filter(s => !s.isHome && s.status === 'Flexible');
+  const choices = stops.filter(s => !s.isHome && s.status !== 'Booked');
   const groups = [
-    { title: 'Free camps', rows: flexible.filter(s => s.stayKind === 'Free') },
-    { title: 'Low-cost stays', rows: flexible.filter(s => s.stayKind === 'Value') },
-    { title: 'Other flexible stays', rows: flexible.filter(s => s.stayKind !== 'Free' && s.stayKind !== 'Value') },
+    { title: 'Free camps', rows: choices.filter(s => s.stayKind === 'Free') },
+    { title: 'Low-cost stays', rows: choices.filter(s => s.stayKind === 'Value') },
+    { title: 'Other flexible stays', rows: choices.filter(s => s.status === 'Flexible' && s.stayKind !== 'Free' && s.stayKind !== 'Value') },
   ];
   const linked = stops.filter(s => !s.isHome && s.status === 'To book' && s.bookingUrl).length;
   const toBookCount = g.now.length + g.exact.length + g.month.length + g.note.length + g.none.length;
@@ -46,12 +46,12 @@ export function BookingsView({ stops, onSelect }: { stops: Stop[]; onSelect: (id
       </div>}
       <p className="fine">Tap a stop for details. Check dates, guests and full van lengths with the operator.
         Suggestions do not confirm availability. AEST reminders use Queensland time.</p>
-      {flexible.length > 0 && <section className="stay-planner" aria-label="Flexible stays">
-        <h3>Flexible stays <span className="muted">({flexible.length})</span></h3>
-        <p className="fine">Check both vans meet local water and waste rules. Have a backup if sites fill or tracks are wet. Prices may change.</p>
+      {groups.some(group => group.rows.length > 0) && <section className="stay-planner" aria-label="Stay options">
+        <h3>Stay options</h3>
+        <p className="fine">Check water and waste rules for both vans. Prices and access can change. Stops marked “To book” also appear in the reminder list.</p>
         {groups.map(({ title, rows }) => rows.length > 0 && (
           <details className="booking-group" key={title}>
-            <summary>{title} · {rows.length} stops · {plural(rows.reduce((sum, s) => sum + s.nights, 0), 'night')}</summary>
+            <summary>{title} · {plural(rows.length, 'stop')} · {plural(rows.reduce((sum, s) => sum + s.nights, 0), 'night')}</summary>
             <ul>{rows.map(s => <Row key={s.id} stop={s} onSelect={onSelect} />)}</ul>
           </details>
         ))}

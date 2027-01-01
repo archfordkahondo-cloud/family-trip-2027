@@ -451,7 +451,8 @@ describe('booking links', () => {
     const free = stops.filter(s => s.stayKind === 'Free');
     expect(free).toHaveLength(6);
     expect(free.reduce((n, s) => n + s.nights, 0)).toBe(11);
-    expect(free.every(s => s.bookingBackup && s.status === 'Flexible')).toBe(true);
+    expect(free.every(s => s.bookingBackup)).toBe(true);
+    expect(free.filter(s => s.status === 'To book').map(s => s.id)).toEqual(['swan-hill']);
     expect(stops.filter(s => s.stayKind === 'Value').reduce((n, s) => n + s.nights, 0)).toBe(10);
     for (const s of stops) {
       for (const href of [s.bookingUrl, s.bookingBackup?.url, s.stayRules?.url]) {
