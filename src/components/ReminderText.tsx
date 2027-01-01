@@ -3,7 +3,7 @@ import type { Reminder, ReminderState } from '../lib/bookings';
 const LABEL: Partial<Record<ReminderState, string>> = {
   overdue: 'Date passed',
   soon: 'Within 2 weeks',
-  now: 'Book now',
+  now: 'Priority',
   'this-month': 'This month',
   'month-passed': 'Month passed',
 };

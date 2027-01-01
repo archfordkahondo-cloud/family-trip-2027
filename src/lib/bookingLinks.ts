@@ -11,13 +11,15 @@
  * available or released on a given date.
  */
 export interface BookingLink {
+  backup?: { name: string; url: string };
+  includeDates?: boolean;
   /** Stop id in the itinerary. */
   id: string;
   /** The place name must match this (case-insensitive) for the link to apply. */
   place: RegExp;
   name: string;
   url: string;
-  /** What the official page itself says about booking, quoted or closely paraphrased. */
+  /** Booking steps and reminders for this destination. */
   note: string;
   /** When the page was last checked. */
   checked: string;
@@ -29,7 +31,7 @@ export const BOOKING_LINKS: BookingLink[] = [
     place: /lucky bay/i,
     name: 'WA Parks: Lucky Bay Campground (Park Stay WA)',
     url: 'https://exploreparks.dbca.wa.gov.au/site/lucky-bay-campground',
-    note: 'The WA Parks page says bookings are essential and can be made up to 180 days (approximately six months) before arrival, for one campsite only.',
+    note: 'Book up to 180 days ahead, one campsite per booking. Check any existing confirmation before making changes.',
     checked: '2027-01-01',
   },
   {
@@ -37,7 +39,7 @@ export const BOOKING_LINKS: BookingLink[] = [
     place: /cape range/i,
     name: 'WA Parks: Cape Range National Park campgrounds (Park Stay WA)',
     url: 'https://exploreparks.dbca.wa.gov.au/park/cape-range-national-park',
-    note: 'The WA Parks page lists each bookable campground in the park and links to Park Stay WA for booking.',
+    note: 'Choose a campground, then select “Check availability and book”. For 1–30 July 2027, bookings open 5 January 2027 at noon in Brisbane (10 am Perth). Use one Park Stay tab and check both van lengths.',
     checked: '2027-01-01',
   },
   {
@@ -45,15 +47,16 @@ export const BOOKING_LINKS: BookingLink[] = [
     place: /karijini|dales/i,
     name: 'WA Parks: Dales Campground, Karijini (Park Stay WA)',
     url: 'https://exploreparks.dbca.wa.gov.au/site/dales-campground',
-    note: 'The WA Parks page says bookings are essential and can be made up to 180 days (approximately six months) before arrival, for one campsite only.',
+    note: 'Select “Check availability and book”. Book up to 180 days ahead, one campsite per booking. Use one Park Stay tab at a time.',
     checked: '2027-01-01',
   },
   {
     id: 'wilpena-pound',
     place: /wilpena/i,
     name: 'Wilpena Pound Resort (Discovery Parks)',
-    url: 'https://www.wilpenapound.com.au/',
-    note: 'The resort’s own web address now opens its Discovery Parks page.',
+    url: 'https://www.discoveryholidayparks.com.au/caravan-parks/south-australia/flinders-ranges-and-outback/wilpena-pound',
+    includeDates: true,
+    note: 'Check the dates and add everyone staying on your site before comparing powered and unpowered sites.',
     checked: '2027-01-01',
   },
 ];
@@ -68,6 +71,21 @@ export function safeBookingUrl(raw: string): string {
   } catch {
     return '';
   }
+}
+
+/** Only send valid dates to providers that support this exact date format. */
+export function bookingPage(link: BookingLink, arrival: string, departure: string, nights: number): string {
+  if (!link.includeDates || nights <= 0) return link.url;
+  const url = new URL(link.url);
+  url.searchParams.set('arrive', arrival);
+  url.searchParams.set('depart', departure);
+  return url.href;
+}
+
+/** A map search is a fallback, never a selected park or a booking. */
+export function parkSearch(place: string, state: string): string {
+  const query = ['caravan parks', place.replace(/\s*\(town\)$/i, ''), state, 'Australia'].filter(Boolean).join(' ');
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query);
 }
 
 export function builtInBookingLink(id: string, place: string): BookingLink | null {

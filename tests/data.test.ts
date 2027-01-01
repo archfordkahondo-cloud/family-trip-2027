@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parkSearch } from '../src/lib/bookingLinks';
 import { groupBookings, parseReminder, reminderState } from '../src/lib/bookings';
 import { parseTripCsv, estimateDriveHours } from '../src/lib/csv';
 import { travelsWithParents } from '../src/lib/convoy';
@@ -449,6 +450,24 @@ describe('booking links', () => {
     expect(byId('karijini-dales').bookingUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/dales-campground');
     expect(byId('karijini-dales').bookingNote).toMatch(/180 days/);
     expect(byId('perth').bookingUrl).toBe('');
+  });
+
+  it('builds date-aware Wilpena links without guest or private data, and leaves overrides untouched', () => {
+    const header = 'id,order,region,place,start_date,end_date,lat,lng,status,booking_url';
+    const stay = (end: string, link = '') => parseTripCsv(
+      header + '\nwilpena-pound,1,SA,Wilpena Pound,2027-05-05,' + end + ',-31.5,138.6,To book,' + link
+    ).stops[0];
+    const link = new URL(stay('2027-05-10').bookingUrl);
+    expect(link.hostname).toBe('www.discoveryholidayparks.com.au');
+    expect(link.search).toBe('?arrive=2027-05-05&depart=2027-05-10');
+    expect(new URL(stay('2027-05-02').bookingUrl).search).toBe('');
+    expect(stay('2027-05-12', 'https://example.org/book').bookingUrl).toBe('https://example.org/book');
+  });
+
+  it('keeps map searches separate from bookings and encodes place names', () => {
+    const url = new URL(parkSearch('Exmouth (town)', 'WA'));
+    expect(url.searchParams.get('query')).toBe('caravan parks Exmouth WA Australia');
+    expect(new URL(parkSearch('A & B', 'VIC')).searchParams.get('query')).toBe('caravan parks A & B VIC Australia');
   });
 
   it('uses the Sheet booking_url first, ignores non-web links and needs no new columns', () => {

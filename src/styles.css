@@ -230,6 +230,19 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
   display: inline-block; font-weight: 700; color: #fff; background: var(--tobook); border-radius: 6px;
   padding: 0.2rem 0.6rem; text-decoration: none; min-height: 1.8rem; line-height: 1.4rem;
 }
+.booking-overview, .park-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.45rem; }
+.booking-overview { margin: 0.5rem 0; padding: 0.65rem 0.8rem; background: var(--ocean); color: white; border-radius: 10px; font-size: 0.9rem; }
+.park-actions { text-align: left; overflow-wrap: anywhere; }
+.park-name { font-size: 0.9rem; flex: 1 1 9rem; min-width: 0; }
+.park-note { flex-basis: 100%; }
+.park-search, .park-actions .book-link {
+  display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.25rem;
+  min-height: 44px; padding: 0.45rem 0.7rem; max-width: 100%; border-radius: 8px; font-size: 0.9rem;
+  font-weight: 700; text-decoration: none;
+}
+.park-search { border: 1px solid var(--ocean); color: var(--ocean); background: white; }
+.park-search:hover, .park-search:focus-visible { text-decoration: underline; }
+.park-search.backup { flex-basis: 100%; }
 .book-link:hover, .book-link:focus-visible { filter: brightness(0.92); text-decoration: underline; }
 .book-host { font-weight: 400; opacity: 0.9; font-size: 0.85em; }
 .state-overdue .booking-btn { border-color: var(--danger); background: #fdf0ef; }

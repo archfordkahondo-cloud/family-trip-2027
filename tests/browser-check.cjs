@@ -119,12 +119,14 @@ async function waitClosingPhotos(page, ms, until) {
 
     await page.click('.tab:has-text("Bookings")');
     const bk = await page.locator('.bookings-view').textContent();
-    check('bookings: Now group first', bk.indexOf('Book now') < bk.indexOf('Reminders with a date'));
+    check('bookings: Now group first', bk.includes('Priority stops') && bk.indexOf('Priority stops') < bk.indexOf('Reminders with a date'));
     check('bookings: AEST reminder verbatim', bk.includes('5 Jan 2027 12pm AEST') && bk.includes('31 Jan 2027 2am AEST'));
     check('bookings: month-only kept verbatim', bk.includes('Dec 2026'));
     check('bookings: Lucky Bay in Booked list', /Booked \(1\)[\s\S]*Lucky Bay/.test(bk));
     const bookLinks = page.locator('.bookings-view a.book-link');
     check('bookings: four official Book links', (await bookLinks.count()) === 4, String(await bookLinks.count()));
+    check('bookings: all 14 unlinked stops have park searches', (await page.locator('.booking-row a.park-search:not(.backup)').count()) === 14);
+    check('bookings: Wilpena uses itinerary dates', (await page.locator('.booking-row:has-text("Wilpena") a.book-link').getAttribute('href')).includes('arrive=2027-05-05&depart=2027-05-10'));
     const dales = page.locator('.booking-row:has-text("Karijini") a.book-link');
     check('bookings: Dales link opens WA Parks in a new tab',
       (await dales.getAttribute('href')) === 'https://exploreparks.dbca.wa.gov.au/site/dales-campground'
