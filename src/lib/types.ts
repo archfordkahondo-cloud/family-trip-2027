@@ -1,3 +1,5 @@
+import type { BookingLink } from './bookingLinks';
+
 export type Status = 'Booked' | 'To book' | 'Flexible' | '';
 
 export interface Stop {
@@ -26,11 +28,13 @@ export interface Stop {
   status: Status;
   bookBy: string;
   bookingRef: string;
-  /** Where to book (Sheet booking_url, else a checked built-in official page); blank if none. */
+  /** Where to book (Sheet booking_url, else a suggested place or information page); blank if none. */
   bookingUrl: string;
   bookingName: string;
+  stayKind?: BookingLink['kind'];
+  stayRules?: BookingLink['rules'];
   bookingBackup?: { name: string; url: string };
-  /** What the built-in official page says about booking; blank for Sheet links. */
+  /** Planning notes for a built-in choice; blank for Sheet links. */
   bookingNote: string;
   mustSee: boolean;
   visited: boolean;

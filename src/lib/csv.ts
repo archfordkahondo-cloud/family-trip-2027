@@ -165,7 +165,10 @@ export function parseTripCsv(text: string): ParseResult {
     const rawBookingUrl = get('booking_url');
     const sheetBookingUrl = safeBookingUrl(rawBookingUrl);
     if (rawBookingUrl && !sheetBookingUrl) issues.push('booking_url is not a web link (it must start with https://), so it is not shown.');
-    const builtIn = sheetBookingUrl ? null : builtInBookingLink(id, get('place'));
+    const suggested = sheetBookingUrl || isHome ? null : builtInBookingLink(id, get('place'));
+    // A suggestion is never evidence of which place was booked.
+    const builtIn = suggested?.kind && status === 'Booked' ? null : suggested;
+    const tooLong = builtIn?.maxNights != null && nights > builtIn.maxNights;
 
     const order = num(get('order'));
     if (order == null) issues.push('No order number; sorted by date instead.');
@@ -193,9 +196,11 @@ export function parseTripCsv(text: string): ParseResult {
       bookBy: get('book_by'),
       bookingRef: get('booking_ref'),
       bookingUrl: builtIn ? bookingPage(builtIn, startDate, endDate, nights) : sheetBookingUrl,
+      stayKind: tooLong ? 'Check' : builtIn?.kind,
+      stayRules: builtIn?.rules,
       bookingBackup: builtIn?.backup,
       bookingName: sheetBookingUrl ? get('booking_name') : builtIn?.name ?? '',
-      bookingNote: builtIn ? `${builtIn.note} Checked ${builtIn.checked}.` : '',
+      bookingNote: builtIn ? `${tooLong ? 'Stay exceeds the limit. Use the backup. ' : ''}${builtIn.note} Checked ${builtIn.checked}.` : '',
       mustSee: mustSee ?? false,
       visited: visited ?? false,
       highlights: get('highlights'),

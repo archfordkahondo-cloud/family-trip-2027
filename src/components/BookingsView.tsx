@@ -18,7 +18,7 @@ function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => 
           <span className="stop-sub">{formatRange(stop.startDay, stop.endDay)}{stop.nights > 0 && ` · ${plural(stop.nights, 'night')}`}</span>
         </span>
         <span className="booking-side">
-          {stop.bookBy ? <ReminderText reminder={r} state={state} /> : <span className="muted">No reminder</span>}
+          {stop.bookBy ? <ReminderText reminder={r} state={state} /> : <span className="muted">{stop.status === 'Flexible' ? 'Flexible' : 'No reminder'}</span>}
           {local && <span className="fine">This device: {local}</span>}
           {extra}
         </span>
@@ -30,16 +30,32 @@ function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => 
 
 export function BookingsView({ stops, onSelect }: { stops: Stop[]; onSelect: (id: string) => void }) {
   const g = groupBookings(stops);
+  const flexible = stops.filter(s => !s.isHome && s.status === 'Flexible');
+  const groups = [
+    { title: 'Free camps', rows: flexible.filter(s => s.stayKind === 'Free') },
+    { title: 'Low-cost stays', rows: flexible.filter(s => s.stayKind === 'Value') },
+    { title: 'Other flexible stays', rows: flexible.filter(s => s.stayKind !== 'Free' && s.stayKind !== 'Value') },
+  ];
   const linked = stops.filter(s => !s.isHome && s.status === 'To book' && s.bookingUrl).length;
   const toBookCount = g.now.length + g.exact.length + g.month.length + g.note.length + g.none.length;
   return (
     <div className="bookings-view">
       {toBookCount > 0 && <div className="booking-overview">
-        <strong>{linked} of {toBookCount} with booking links</strong>
-        <span>{toBookCount - linked} without a link</span>
+        <strong>{linked} of {toBookCount} with links</strong>
+        {linked < toBookCount && <span>{toBookCount - linked} without a link</span>}
       </div>}
-      <p className="fine">Tap a stop for details. Find parks opens Google Maps. Book opens the provider’s site.
-        Check dates, guests and van size there. Reminders use Queensland time when marked AEST.</p>
+      <p className="fine">Tap a stop for details. Check dates, guests and full van lengths with the operator.
+        Suggestions do not confirm availability. AEST reminders use Queensland time.</p>
+      {flexible.length > 0 && <section className="stay-planner" aria-label="Flexible stays">
+        <h3>Flexible stays <span className="muted">({flexible.length})</span></h3>
+        <p className="fine">Check both vans meet local water and waste rules. Have a backup if sites fill or tracks are wet. Prices may change.</p>
+        {groups.map(({ title, rows }) => rows.length > 0 && (
+          <details className="booking-group" key={title}>
+            <summary>{title} · {rows.length} stops · {plural(rows.reduce((sum, s) => sum + s.nights, 0), 'night')}</summary>
+            <ul>{rows.map(s => <Row key={s.id} stop={s} onSelect={onSelect} />)}</ul>
+          </details>
+        ))}
+      </section>}
       <h3>To book <span className="muted">({toBookCount})</span></h3>
       {g.now.length > 0 && (
         <section className="booking-group now">

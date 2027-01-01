@@ -486,3 +486,18 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .credits-gallery ol { margin: 0.3rem 0 0; padding-left: 1.3rem; font-size: 0.85rem; }
 .credits-gallery li { margin: 0.2rem 0; overflow-wrap: anywhere; }
 .stop-card .daytrip-photos { background: #fff; color: var(--rust-dark); border-color: var(--sand-3); }
+
+/* Flexible stops in the bookings list */
+.stay-planner .booking-group { margin: 0.25rem 0; }
+.stay-planner summary {
+  color: var(--ink); cursor: pointer; font-size: .92rem; font-weight: 700;
+  background: var(--card); border: 1px solid var(--sand-3); border-radius: 10px;
+  padding: .75rem; min-height: 44px; margin-bottom: .4rem;
+}
+.stay-planner details[open] summary { background: var(--olive); color: white; }
+.stay-type { flex-basis: 100%; font-size: .78rem; color: var(--ocean); font-weight: 700; }
+.stay-Free, .stay-Value { color: #46541c; }
+.stay-Check { color: var(--danger); }
+.park-actions .park-note { line-height: 1.5; font-size: .85rem; }
+.park-note a { color: var(--ocean); font-weight: 700; }
+.park-actions .backup { white-space: normal; text-align: center; }

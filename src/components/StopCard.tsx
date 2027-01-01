@@ -28,7 +28,11 @@ export function StopBadges({ stop, isCurrent = false }: { stop: Stop; isCurrent?
 /** Opens the stop's booking page in a new tab. Renders nothing without a link. */
 export function BookLink({ stop, compact = false }: { stop: Stop; compact?: boolean }) {
   if (!stop.bookingUrl) return null;
-  const label = stop.status === 'Booked' ? 'Booking page' : 'Book';
+  const label = stop.status === 'Booked' ? 'Booking page'
+    : stop.stayKind === 'Free' ? 'Camp info'
+    : stop.stayKind === 'Arrival' ? 'Arrival info'
+    : stop.stayKind === 'Check' ? 'Enquire'
+    : stop.stayKind ? 'View site' : 'Book';
   let host = '';
   try { host = new URL(stop.bookingUrl).hostname.replace(/^www\./, ''); } catch { /* shown without host */ }
   return (
@@ -56,15 +60,22 @@ export function BookingActions({ stop }: { stop: Stop }) {
       </div>
     );
   }
-  const backup = stop.status === 'To book' ? stop.bookingBackup : undefined;
+  const backup = stop.status === 'Booked' ? undefined : stop.bookingBackup;
+  const kind = stop.stayKind;
+  const labels = { Free: 'Free if eligible', Value: 'Low cost', Check: 'Check first', Arrival: 'On arrival', Park: 'Suggested park' };
   return (
     <div className="park-actions">
+      {kind && <span className={'stay-type stay-' + kind}>{labels[kind]}</span>}
       {stop.bookingName && <strong className="park-name">{stop.bookingName}</strong>}
       <BookLink stop={stop} compact={!!stop.bookingName} />
+      {stop.bookingNote && <div className="fine park-note">
+        {stop.bookingNote.split(/(0\d \d{4} \d{4}|04\d{2} \d{3} \d{3})/).map((part, i) =>
+          i % 2 ? <a key={i} href={'tel:' + part.replace(/ /g, '')}>{part}</a> : part)}
+        {stop.stayRules && <> <a href={stop.stayRules.url} target="_blank" rel="noopener noreferrer">{stop.stayRules.name} ↗</a></>}
+      </div>}
       {backup && <a className="park-search backup" href={backup.url} target="_blank" rel="noopener noreferrer">
         Backup · {backup.name} ↗
       </a>}
-      {stop.bookingNote && <div className="fine park-note">{stop.bookingNote}</div>}
     </div>
   );
 }
@@ -99,7 +110,7 @@ export function StopFacts({ stop, showIssues = true }: { stop: Stop; showIssues?
         )}
         {!stop.isHome && (stop.bookingUrl || stop.status === 'To book') && (
           <>
-            <dt>{stop.bookingUrl ? 'Where to book' : 'Find a park'}</dt>
+            <dt>{stop.stayKind ? 'Where to stay' : stop.bookingUrl ? 'Where to book' : 'Find a park'}</dt>
             <dd><BookingActions stop={stop} /></dd>
           </>
         )}
