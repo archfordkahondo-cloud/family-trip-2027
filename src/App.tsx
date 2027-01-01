@@ -171,7 +171,7 @@ export default function App() {
   const outingsFor = useCallback((id: string): OutingView[] => outings.filter((o) => o.base.id === id), [outings]);
   const online = useOnline();
   const today = useToday();
-  const [tab, setTab] = useState<Tab>('stops');
+  const [tab, setTab] = useState<Tab>(() => window.location.pathname.endsWith('/bookings.html') ? 'bookings' : 'stops');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [presenting, setPresenting] = useState(false);
@@ -209,7 +209,16 @@ export default function App() {
           <span className="tagline">Our caravan lap of Australia</span>
         </div>
         <div className="top-actions">
-          <button className="btn" onClick={() => refresh()} disabled={loading} aria-label="Refresh trip data">
+          <button className="btn" onClick={() => {
+            void refresh();
+            // Ask for the latest application as well as the latest Sheet.
+            // Offline or unsupported browsers still keep the saved itinerary.
+            if (navigator.onLine && 'serviceWorker' in navigator) {
+              void navigator.serviceWorker.getRegistration()
+                .then(registration => registration?.update())
+                .catch(() => undefined);
+            }
+          }} disabled={loading} aria-label="Refresh trip data">
             {loading ? 'Refreshing…' : '↻ Refresh'}
           </button>
           {manifest && (
