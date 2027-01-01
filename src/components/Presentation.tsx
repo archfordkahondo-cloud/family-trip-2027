@@ -142,8 +142,8 @@ export function Presentation({
       // The photo story has its own keys; Home and End still jump (and close it).
       if ((galleryOpen.current || creditsOpen.current) && e.key !== 'Home' && e.key !== 'End') return;
       if ((e.key === 'Home' || e.key === 'End') && galleryOpen.current) setGallery(null);
-      // Enter or Space on a focused button presses that button, not next slide.
-      if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement)?.closest?.('button')) return;
+      // Enter or Space on a focused button or link presses it, not next slide.
+      if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement)?.closest?.('button, a[href]')) return;
       if (NEXT_KEYS.has(e.key)) { e.preventDefault(); go(1); }
       else if (PREV_KEYS.has(e.key)) { e.preventDefault(); go(-1); }
       else if (e.key === 'Home') { e.preventDefault(); jump(0); }

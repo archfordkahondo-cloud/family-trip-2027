@@ -123,7 +123,23 @@ async function waitClosingPhotos(page, ms, until) {
     check('bookings: AEST reminder verbatim', bk.includes('5 Jan 2027 12pm AEST') && bk.includes('31 Jan 2027 2am AEST'));
     check('bookings: month-only kept verbatim', bk.includes('Dec 2026'));
     check('bookings: Lucky Bay in Booked list', /Booked \(1\)[\s\S]*Lucky Bay/.test(bk));
+    const bookLinks = page.locator('.bookings-view a.book-link');
+    check('bookings: four official Book links', (await bookLinks.count()) === 4, String(await bookLinks.count()));
+    const dales = page.locator('.booking-row:has-text("Karijini") a.book-link');
+    check('bookings: Dales link opens WA Parks in a new tab',
+      (await dales.getAttribute('href')) === 'https://exploreparks.dbca.wa.gov.au/site/dales-campground'
+      && (await dales.getAttribute('target')) === '_blank' && /noopener/.test(await dales.getAttribute('rel')));
+    check('bookings: Lucky Bay (booked) says Booking page', /Booking page/.test(await page.locator('.booked-list a.book-link').first().textContent()));
+    check('bookings: no horizontal overflow on phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await page.locator('.booking-row:has-text("Karijini")').scrollIntoViewIfNeeded();
     await shot(page, '04-phone-bookings');
+    await page.locator('.booking-row:has-text("Karijini") .booking-btn').click();
+    await page.waitForTimeout(400);
+    check('stop card: Where to book row with 180-day note',
+      await page.locator('.facts dt:has-text("Where to book")').first().isVisible()
+      && /180 days/.test(await page.locator('.facts').first().textContent()));
+    await shot(page, '04b-phone-card-booking');
+    await page.click('.tab:has-text("Bookings")');
 
     await page.click('.tab:has-text("Stats")');
     const stt = await page.locator('.stats-view').textContent();

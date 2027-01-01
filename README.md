@@ -100,11 +100,25 @@ No Google API keys, service accounts or the Sheet's normal editing link are need
 | **Add a stop** | Insert a row where it belongs. Give it a new unique `id` (e.g. `kings-canyon`), an `order` number between its neighbours (e.g. `47.5`, or renumber), the `region`, `state` (NSW, VIC, SA, WA, NT, QLD), `place`, dates, `lat`/`lng` (in Google Maps, right-click the place and click the numbers to copy them), `stop_type` (`stay`, `transit` or `day trip`) and `status`. Adjust the neighbouring stops' dates so each departure equals the next arrival. |
 | **Change dates** | Edit `start_date` (arrival) and `end_date` (departure) as `YYYY-MM-DD`. The departure date is the morning you leave, so it is the next stop's arrival date. Nights are calculated from the dates; update the `nights` column too or the app shows a ⚠ reminder. |
 | **Record a booking** | Set `status` to `Booked`. Leave `booking_ref` blank, or write a non-secret note such as `In email`. Don't paste real reference numbers: the CSV is public. |
+| **Add a booking link** | Add two columns to the right of `work_days`, headed `booking_url` and `booking_name` (only needed once). Paste the caravan park's or booking site's web address (starting `https://`) into `booking_url`, and optionally its name into `booking_name`. A "Book ↗" button then shows on the stop card, the Bookings list and the presentation. A link in the Sheet replaces the built-in one (see "Booking links" below). |
 | **Set a booking reminder** | Type it in `book_by`: `Now`, a month such as `Feb 2027`, a date such as `15 Feb 2027`, or a date and time with a zone such as `5 Jan 2027 12pm AEST`. |
 | **Edit work days** | Type anything in `work_days`, e.g. `Tue–Thu`, `Mon, Wed`, `No work`, `Half day`. |
 | **Tick off a must-see** | Set `visited` to `Y`. (`must_see` = `Y` makes a stop a must-see.) |
 | **Add a day trip** | Day trips live in their own list, not in the Itinerary tab. See "Day trips" below. |
 | **Add an estimate or who's joining** | Fill `cost_est_aud` (numbers only, e.g. `450`), `joining`, `highlights` or `notes`. Writing `Lauren's parents` in `joining` on two stops in a row makes their MU-X and van tow with ours on that leg in presentation mode. |
+
+### Booking links
+
+Four stops come with an official booking page built in, so they show a "Book ↗" button without any Sheet changes. Each page was opened and checked on 1 Jan 2027:
+
+| Stop | Page | What the page says |
+|---|---|---|
+| Lucky Bay (Cape Le Grand NP) | WA Parks: Lucky Bay Campground, booked through Park Stay WA | Bookings essential, up to 180 days (about six months) before arrival, one campsite per booking |
+| Cape Range NP | WA Parks: Cape Range National Park, which lists each bookable campground and links to Park Stay WA | — |
+| Karijini (Dales campground) | WA Parks: Dales Campground, booked through Park Stay WA | Bookings essential, up to 180 days (about six months) before arrival, one campsite per booking |
+| Wilpena Pound | wilpenapound.com.au, which now opens the Discovery Parks Wilpena Pound page | — |
+
+Nothing else is filled in, because a page was only added once it could be opened and checked. Many stops have no single obvious park, and RAC Monkey Mia, Eighty Mile Beach and the Rottnest Island site didn't load for the check. For those, paste your chosen park's link into `booking_url`. The links say where to book, not that anything is booked or open for booking. The built-in list is in `src/lib/bookingLinks.ts`. A link only attaches when both the stop `id` and the place name still match.
 
 ### Day trips
 

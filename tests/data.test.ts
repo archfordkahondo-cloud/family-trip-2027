@@ -441,3 +441,32 @@ describe('day trips (linked dataset)', () => {
 });
 
 const OUT_HEAD = 'outing_id,base_id,outing_title,date,lauren_parents,seq,destination,lat,lng,travel_mode,notes';
+
+describe('booking links', () => {
+  it('attaches only the checked official pages, by id and place', () => {
+    const linked = stops.filter((s) => s.bookingUrl).map((s) => s.id).sort();
+    expect(linked).toEqual(['cape-range-np', 'karijini-dales', 'lucky-bay', 'wilpena-pound']);
+    expect(byId('karijini-dales').bookingUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/dales-campground');
+    expect(byId('karijini-dales').bookingNote).toMatch(/180 days/);
+    expect(byId('perth').bookingUrl).toBe('');
+  });
+
+  it('uses the Sheet booking_url first, ignores non-web links and needs no new columns', () => {
+    const header = 'id,order,region,place,start_date,end_date,lat,lng,status,booking_url,booking_name';
+    const csv = `${header}
+karijini-dales,1,Pilbara,Karijini (Dales campground),2027-07-30,2027-08-04,-22.47,118.55,To book,https://example.org/book,Our pick
+a,2,Pilbara,Somewhere,2027-08-04,2027-08-05,-22.4,118.5,To book,javascript:alert(1),
+karijini-dales-x,3,Pilbara,Karijini,2027-08-05,2027-08-06,-22.4,118.5,To book,,
+cape-range-np,4,Coral Coast,Broome,2027-08-06,2027-08-07,-17.9,122.2,To book,,
+`;
+    const r = parseTripCsv(csv);
+    const [a, b, c, d2] = r.stops;
+    expect(a).toMatchObject({ bookingUrl: 'https://example.org/book', bookingName: 'Our pick', bookingNote: '' });
+    expect(b.bookingUrl).toBe('');
+    expect(b.issues.join(' ')).toMatch(/not a web link/);
+    expect(c.bookingUrl).toBe('');
+    expect(d2.bookingUrl).toBe(''); // id matches but the place does not
+    const old = parseTripCsv(template.split('\n').map((l) => l.split(',').slice(0, 23).join(',')).join('\n'));
+    expect(old.warnings.join(' ')).not.toMatch(/booking_url/);
+  });
+});

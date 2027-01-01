@@ -4,6 +4,7 @@ import { formatRange } from '../lib/dates';
 import type { Stop } from '../lib/types';
 import { MustSee, StatusBadge } from './StatusBadge';
 import { ReminderText } from './ReminderText';
+import { BookLink } from './StopCard';
 
 function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => void; extra?: React.ReactNode }) {
   const r = parseReminder(stop.bookBy);
@@ -22,6 +23,7 @@ function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => 
           {extra}
         </span>
       </button>
+      {stop.bookingUrl && <div className="booking-link-row"><BookLink stop={stop} /></div>}
     </li>
   );
 }
@@ -34,6 +36,10 @@ export function BookingsView({ stops, onSelect }: { stops: Stop[]; onSelect: (id
       <p className="fine">
         "Book by" values are our own planning reminders, copied exactly from the Sheet. They are not confirmed booking opening
         times. Times marked AEST are Queensland time, which is 2 hours ahead of WA.
+      </p>
+      <p className="fine">
+        "Book ↗" opens the official booking page in a new tab. Add or change a link with the Sheet's optional
+        booking_url column.
       </p>
       <h3>To book <span className="muted">({toBookCount})</span></h3>
       {g.now.length > 0 && (
@@ -84,6 +90,7 @@ export function BookingsView({ stops, onSelect }: { stops: Stop[]; onSelect: (id
                 <span className="small">Ref: {s.bookingRef || <span className="muted">not in public data</span>}</span>
               </span>
             </button>
+            {s.bookingUrl && <div className="booking-link-row"><BookLink stop={s} /></div>}
           </li>
         ))}
       </ul>
