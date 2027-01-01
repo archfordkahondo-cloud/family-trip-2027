@@ -37,9 +37,10 @@ export const BOOKING_LINKS: BookingLink[] = [
   {
     id: 'cape-range-np',
     place: /cape range/i,
-    name: 'WA Parks: Cape Range National Park campgrounds (Park Stay WA)',
-    url: 'https://exploreparks.dbca.wa.gov.au/park/cape-range-national-park',
-    note: 'Choose a campground, then select “Check availability and book”. For 1–30 July 2027, bookings open 5 January 2027 at noon in Brisbane (10 am Perth). Use one Park Stay tab and check both van lengths.',
+    name: 'Osprey Bay Campground',
+    url: 'https://exploreparks.dbca.wa.gov.au/site/osprey-bay-campground',
+    backup: { name: 'Mesa Campground', url: 'https://exploreparks.dbca.wa.gov.au/site/mesa-campground' },
+    note: 'For 1–30 July 2027, bookings open 5 January 2027 at noon in Brisbane (10 am Perth). Both campgrounds are unpowered. Check site lengths, then use “Check availability and book”. Keep one Park Stay tab open.',
     checked: '2027-01-01',
   },
   {

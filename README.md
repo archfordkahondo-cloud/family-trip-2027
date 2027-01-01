@@ -114,7 +114,7 @@ Four stops come with an official booking page built in, so they show a "Book ↗
 | Stop | Page | What the page says |
 |---|---|---|
 | Lucky Bay (Cape Le Grand NP) | WA Parks: Lucky Bay Campground, booked through Park Stay WA | Check existing confirmation. |
-| Cape Range NP | WA Parks: Cape Range National Park, which lists each bookable campground and links to Park Stay WA | — |
+| Cape Range NP | Osprey Bay Campground first, Mesa Campground as backup | Both are unpowered. Open the chosen campground, then check availability in one Park Stay tab. |
 | Karijini (Dales campground) | WA Parks: Dales Campground, booked through Park Stay WA | Bookings essential, up to 180 days (about six months) before arrival, one campsite per booking |
 | Wilpena Pound | Discovery Parks Wilpena Pound | Dates pass through from the itinerary. Check guest numbers with the operator. |
 
