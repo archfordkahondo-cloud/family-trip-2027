@@ -449,6 +449,11 @@ describe('booking links', () => {
     expect(linked).toEqual(['cape-range-np', 'karijini-dales', 'lucky-bay', 'wilpena-pound']);
     expect(byId('karijini-dales').bookingUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/dales-campground');
     expect(byId('karijini-dales').bookingNote).toMatch(/180 days/);
+    expect(byId('cape-range-np').bookingUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/osprey-bay-campground');
+    expect(byId('cape-range-np').bookingBackup?.url).toBe('https://exploreparks.dbca.wa.gov.au/site/mesa-campground');
+    const override = parseTripCsv('id,order,region,place,start_date,end_date,lat,lng,status,booking_url\ncape-range-np,1,Coral Coast,Cape Range NP,2027-07-20,2027-07-27,-22,114,To book,https://example.org/own').stops[0];
+    expect(override.bookingUrl).toBe('https://example.org/own');
+    expect(override.bookingBackup).toBeUndefined();
     expect(byId('perth').bookingUrl).toBe('');
   });
 

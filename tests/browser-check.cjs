@@ -127,6 +127,10 @@ async function waitClosingPhotos(page, ms, until) {
     check('bookings: four official Book links', (await bookLinks.count()) === 4, String(await bookLinks.count()));
     check('bookings: all 14 unlinked stops have park searches', (await page.locator('.booking-row a.park-search:not(.backup)').count()) === 14);
     check('bookings: Wilpena uses itinerary dates', (await page.locator('.booking-row:has-text("Wilpena") a.book-link').getAttribute('href')).includes('arrive=2027-05-05&depart=2027-05-10'));
+    const cape = page.locator('.booking-row:has-text("Cape Range")');
+    check('bookings: Cape Range primary and alternate are distinct',
+      (await cape.locator('a.book-link').getAttribute('href')).endsWith('/osprey-bay-campground') &&
+      (await cape.locator('a.backup').getAttribute('href')).endsWith('/mesa-campground'));
     const dales = page.locator('.booking-row:has-text("Karijini") a.book-link');
     check('bookings: Dales link opens WA Parks in a new tab',
       (await dales.getAttribute('href')) === 'https://exploreparks.dbca.wa.gov.au/site/dales-campground'
