@@ -444,9 +444,24 @@ describe('day trips (linked dataset)', () => {
 const OUT_HEAD = 'outing_id,base_id,outing_title,date,lauren_parents,seq,destination,lat,lng,travel_mode,notes';
 
 describe('booking links', () => {
-  it('attaches only the checked official pages, by id and place', () => {
+  it('offers a place to stay for every overnight stop and skips home', () => {
     const linked = stops.filter((s) => s.bookingUrl).map((s) => s.id).sort();
-    expect(linked).toEqual(['cape-range-np', 'karijini-dales', 'lucky-bay', 'wilpena-pound']);
+    expect(linked).toEqual(stops.filter(s => !s.isHome).map(s => s.id).sort());
+    expect(linked).toHaveLength(60);
+    const free = stops.filter(s => s.stayKind === 'Free');
+    expect(free).toHaveLength(6);
+    expect(free.reduce((n, s) => n + s.nights, 0)).toBe(11);
+    expect(free.every(s => s.bookingBackup)).toBe(true);
+    expect(free.filter(s => s.status === 'To book').map(s => s.id)).toEqual(['swan-hill']);
+    expect(stops.filter(s => s.stayKind === 'Value').reduce((n, s) => n + s.nights, 0)).toBe(10);
+    for (const s of stops) {
+      for (const href of [s.bookingUrl, s.bookingBackup?.url, s.stayRules?.url]) {
+        if (href) expect(new URL(href).protocol).toBe('https:');
+      }
+    }
+    expect(byId('albany').bookingName).toMatch(/Emu Beach.*ensuite/);
+    expect(byId('albany').bookingBackup?.name).toMatch(/powered/);
+    expect(byId('coral-bay').stayKind).toBe('Check');
     expect(byId('karijini-dales').bookingUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/dales-campground');
     expect(byId('karijini-dales').bookingNote).toMatch(/180 days/);
     expect(byId('cape-range-np').bookingUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/osprey-bay-campground');
@@ -454,7 +469,17 @@ describe('booking links', () => {
     const override = parseTripCsv('id,order,region,place,start_date,end_date,lat,lng,status,booking_url\ncape-range-np,1,Coral Coast,Cape Range NP,2027-07-20,2027-07-27,-22,114,To book,https://example.org/own').stops[0];
     expect(override.bookingUrl).toBe('https://example.org/own');
     expect(override.bookingBackup).toBeUndefined();
-    expect(byId('perth').bookingUrl).toBe('');
+    expect(byId('perth').bookingName).toMatch(/Karrinyup/);
+  });
+
+  it('removes suggestions after booking or overriding them and flags overlong stays', () => {
+    const stay = (status: string, end: string, url = '') => parseTripCsv(
+      'id,order,region,place,start_date,end_date,lat,lng,status,booking_url\n' +
+      'geraldton,1,WA,Geraldton,2027-07-05,' + end + ',-28,114,' + status + ',' + url
+    ).stops[0];
+    expect(stay('Booked', '2027-07-06').bookingUrl).toBe('');
+    expect(stay('Flexible', '2027-07-07').stayKind).toBe('Check');
+    expect(stay('Flexible', '2027-07-06', 'https://example.org/custom').stayKind).toBeUndefined();
   });
 
   it('builds date-aware Wilpena links without guest or private data, and leaves overrides untouched', () => {

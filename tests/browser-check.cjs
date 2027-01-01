@@ -123,9 +123,15 @@ async function waitClosingPhotos(page, ms, until) {
     check('bookings: AEST reminder verbatim', bk.includes('5 Jan 2027 12pm AEST') && bk.includes('31 Jan 2027 2am AEST'));
     check('bookings: month-only kept verbatim', bk.includes('Dec 2026'));
     check('bookings: Lucky Bay in Booked list', /Booked \(1\)[\s\S]*Lucky Bay/.test(bk));
-    const bookLinks = page.locator('.bookings-view a.book-link');
-    check('bookings: four official Book links', (await bookLinks.count()) === 4, String(await bookLinks.count()));
-    check('bookings: all 14 unlinked stops have park searches', (await page.locator('.booking-row a.park-search:not(.backup)').count()) === 14);
+    const stayIds = await page.locator('.booking-row:has(a.book-link)').evaluateAll(rows => rows.map(row => row.dataset.stop));
+    check('bookings: all overnight choices have links', new Set(stayIds).size + await page.locator('.booked-list a.book-link').count() === 60);
+    check('bookings: all to-book stops have a named choice', (await page.locator('.booking-row a.park-search:not(.backup)').count()) === 0);
+    const freeCamps = page.locator('.stay-planner details').filter({ hasText: 'Free camps' }).first();
+    await freeCamps.locator('summary').click();
+    check('bookings: six free candidates with fallbacks', (await freeCamps.locator('a.backup').count()) === 6);
+    check('bookings: free stop labelled Camp info', /Camp info/.test(await freeCamps.locator('a.book-link').first().textContent()));
+    check('bookings: free camps fit on phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await freeCamps.locator('summary').click();
     check('bookings: Wilpena uses itinerary dates', (await page.locator('.booking-row:has-text("Wilpena") a.book-link').getAttribute('href')).includes('arrive=2027-05-05&depart=2027-05-10'));
     const cape = page.locator('.booking-row:has-text("Cape Range")');
     check('bookings: Cape Range primary and alternate are distinct',

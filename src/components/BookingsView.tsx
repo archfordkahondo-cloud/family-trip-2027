@@ -11,14 +11,14 @@ function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => 
   const state = reminderState(r);
   const local = deviceTimeLabel(r);
   return (
-    <li className={`booking-row state-${state}`}>
+    <li data-stop={stop.id} className={`booking-row state-${state}`}>
       <button className="booking-btn" onClick={() => onSelect(stop.id)}>
         <span className="booking-main">
           <span className="stop-name">{stop.index}. {stop.place} <MustSee stop={stop} /></span>
           <span className="stop-sub">{formatRange(stop.startDay, stop.endDay)}{stop.nights > 0 && ` · ${plural(stop.nights, 'night')}`}</span>
         </span>
         <span className="booking-side">
-          {stop.bookBy ? <ReminderText reminder={r} state={state} /> : <span className="muted">No reminder</span>}
+          {stop.bookBy ? <ReminderText reminder={r} state={state} /> : <span className="muted">{stop.status === 'Flexible' ? 'Flexible' : 'No reminder'}</span>}
           {local && <span className="fine">This device: {local}</span>}
           {extra}
         </span>
@@ -30,16 +30,32 @@ function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => 
 
 export function BookingsView({ stops, onSelect }: { stops: Stop[]; onSelect: (id: string) => void }) {
   const g = groupBookings(stops);
+  const choices = stops.filter(s => !s.isHome && s.status !== 'Booked');
+  const groups = [
+    { title: 'Free camps', rows: choices.filter(s => s.stayKind === 'Free') },
+    { title: 'Low-cost stays', rows: choices.filter(s => s.stayKind === 'Value') },
+    { title: 'Other flexible stays', rows: choices.filter(s => s.status === 'Flexible' && s.stayKind !== 'Free' && s.stayKind !== 'Value') },
+  ];
   const linked = stops.filter(s => !s.isHome && s.status === 'To book' && s.bookingUrl).length;
   const toBookCount = g.now.length + g.exact.length + g.month.length + g.note.length + g.none.length;
   return (
     <div className="bookings-view">
       {toBookCount > 0 && <div className="booking-overview">
-        <strong>{linked} of {toBookCount} with booking links</strong>
-        <span>{toBookCount - linked} without a link</span>
+        <strong>{linked} of {toBookCount} with links</strong>
+        {linked < toBookCount && <span>{toBookCount - linked} without a link</span>}
       </div>}
-      <p className="fine">Tap a stop for details. Find parks opens Google Maps. Book opens the provider’s site.
-        Check dates, guests and van size there. Reminders use Queensland time when marked AEST.</p>
+      <p className="fine">Tap a stop for details. Check dates, guests and full van lengths with the operator.
+        Suggestions do not confirm availability. AEST reminders use Queensland time.</p>
+      {groups.some(group => group.rows.length > 0) && <section className="stay-planner" aria-label="Stay options">
+        <h3>Stay options</h3>
+        <p className="fine">Check water and waste rules for both vans. Prices and access can change. Stops marked “To book” also appear in the reminder list.</p>
+        {groups.map(({ title, rows }) => rows.length > 0 && (
+          <details className="booking-group" key={title}>
+            <summary>{title} · {plural(rows.length, 'stop')} · {plural(rows.reduce((sum, s) => sum + s.nights, 0), 'night')}</summary>
+            <ul>{rows.map(s => <Row key={s.id} stop={s} onSelect={onSelect} />)}</ul>
+          </details>
+        ))}
+      </section>}
       <h3>To book <span className="muted">({toBookCount})</span></h3>
       {g.now.length > 0 && (
         <section className="booking-group now">
