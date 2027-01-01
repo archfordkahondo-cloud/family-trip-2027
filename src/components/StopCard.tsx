@@ -1,3 +1,4 @@
+import { parkSearch } from '../lib/bookingLinks';
 import { deviceTimeLabel, parseReminder, reminderState } from '../lib/bookings';
 import { formatRange, plural } from '../lib/dates';
 import type { OutingView, SavedRoute } from '../lib/outings';
@@ -43,6 +44,31 @@ export function BookLink({ stop, compact = false }: { stop: Stop; compact?: bool
   );
 }
 
+/** Keep the map search visually separate from an actual park link. */
+export function BookingActions({ stop }: { stop: Stop }) {
+  if (!stop.bookingUrl) {
+    if (stop.status !== 'To book' || stop.isHome) return null;
+    return (
+      <div className="park-actions">
+        <span className="fine">Park to choose</span>
+        <a className="park-search" href={parkSearch(stop.place, stop.state)} target="_blank" rel="noopener noreferrer"
+          aria-label={`Find caravan parks in ${stop.place} on Google Maps (new tab)`}>Find parks ↗</a>
+      </div>
+    );
+  }
+  const backup = stop.status === 'To book' ? stop.bookingBackup : undefined;
+  return (
+    <div className="park-actions">
+      {stop.bookingName && <strong className="park-name">{stop.bookingName}</strong>}
+      <BookLink stop={stop} compact={!!stop.bookingName} />
+      {backup && <a className="park-search backup" href={backup.url} target="_blank" rel="noopener noreferrer">
+        Backup · {backup.name} ↗
+      </a>}
+      {stop.bookingNote && <div className="fine park-note">{stop.bookingNote}</div>}
+    </div>
+  );
+}
+
 /** The details list shared by the stop card and presentation mode. */
 export function StopFacts({ stop, showIssues = true }: { stop: Stop; showIssues?: boolean }) {
   const r = parseReminder(stop.bookBy);
@@ -71,14 +97,10 @@ export function StopFacts({ stop, showIssues = true }: { stop: Stop; showIssues?
             </dd>
           </>
         )}
-        {!stop.isHome && stop.bookingUrl && (
+        {!stop.isHome && (stop.bookingUrl || stop.status === 'To book') && (
           <>
-            <dt>Where to book</dt>
-            <dd>
-              <BookLink stop={stop} />
-              {stop.bookingName && <div className="fine">{stop.bookingName}</div>}
-              {stop.bookingNote && <div className="fine">{stop.bookingNote}</div>}
-            </dd>
+            <dt>{stop.bookingUrl ? 'Where to book' : 'Find a park'}</dt>
+            <dd><BookingActions stop={stop} /></dd>
           </>
         )}
         {stop.status === 'Booked' && (

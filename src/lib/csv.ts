@@ -1,7 +1,7 @@
 import Papa from 'papaparse';
 import { parseIsoDate } from './dates';
 import type { ParseResult, Status, Stop } from './types';
-import { builtInBookingLink, safeBookingUrl } from './bookingLinks';
+import { bookingPage, builtInBookingLink, safeBookingUrl } from './bookingLinks';
 
 export const COLUMNS = [
   'id', 'order', 'region', 'state', 'place', 'start_date', 'end_date', 'nights', 'drive_km_in', 'drive_hrs_in',
@@ -192,7 +192,8 @@ export function parseTripCsv(text: string): ParseResult {
       status,
       bookBy: get('book_by'),
       bookingRef: get('booking_ref'),
-      bookingUrl: sheetBookingUrl || builtIn?.url || '',
+      bookingUrl: builtIn ? bookingPage(builtIn, startDate, endDate, nights) : sheetBookingUrl,
+      bookingBackup: builtIn?.backup,
       bookingName: sheetBookingUrl ? get('booking_name') : builtIn?.name ?? '',
       bookingNote: builtIn ? `${builtIn.note} Checked ${builtIn.checked}.` : '',
       mustSee: mustSee ?? false,

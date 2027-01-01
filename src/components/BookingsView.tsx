@@ -1,10 +1,10 @@
 import type React from 'react';
 import { deviceTimeLabel, groupBookings, reminderState, parseReminder } from '../lib/bookings';
-import { formatRange } from '../lib/dates';
+import { formatRange, plural } from '../lib/dates';
 import type { Stop } from '../lib/types';
 import { MustSee, StatusBadge } from './StatusBadge';
 import { ReminderText } from './ReminderText';
-import { BookLink } from './StopCard';
+import { BookingActions } from './StopCard';
 
 function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => void; extra?: React.ReactNode }) {
   const r = parseReminder(stop.bookBy);
@@ -15,7 +15,7 @@ function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => 
       <button className="booking-btn" onClick={() => onSelect(stop.id)}>
         <span className="booking-main">
           <span className="stop-name">{stop.index}. {stop.place} <MustSee stop={stop} /></span>
-          <span className="stop-sub">{formatRange(stop.startDay, stop.endDay)}</span>
+          <span className="stop-sub">{formatRange(stop.startDay, stop.endDay)}{stop.nights > 0 && ` · ${plural(stop.nights, 'night')}`}</span>
         </span>
         <span className="booking-side">
           {stop.bookBy ? <ReminderText reminder={r} state={state} /> : <span className="muted">No reminder</span>}
@@ -23,28 +23,27 @@ function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => 
           {extra}
         </span>
       </button>
-      {stop.bookingUrl && <div className="booking-link-row"><BookLink stop={stop} /></div>}
+      <div className="booking-link-row"><BookingActions stop={stop} /></div>
     </li>
   );
 }
 
 export function BookingsView({ stops, onSelect }: { stops: Stop[]; onSelect: (id: string) => void }) {
   const g = groupBookings(stops);
+  const linked = stops.filter(s => !s.isHome && s.status === 'To book' && s.bookingUrl).length;
   const toBookCount = g.now.length + g.exact.length + g.month.length + g.note.length + g.none.length;
   return (
     <div className="bookings-view">
-      <p className="fine">
-        "Book by" values are our own planning reminders, copied exactly from the Sheet. They are not confirmed booking opening
-        times. Times marked AEST are Queensland time, which is 2 hours ahead of WA.
-      </p>
-      <p className="fine">
-        "Book ↗" opens the official booking page in a new tab. Add or change a link with the Sheet's optional
-        booking_url column.
-      </p>
+      {toBookCount > 0 && <div className="booking-overview">
+        <strong>{linked} of {toBookCount} with booking links</strong>
+        <span>{toBookCount - linked} without a link</span>
+      </div>}
+      <p className="fine">Tap a stop for details. Find parks opens Google Maps. Book opens the provider’s site.
+        Check dates, guests and van size there. Reminders use Queensland time when marked AEST.</p>
       <h3>To book <span className="muted">({toBookCount})</span></h3>
       {g.now.length > 0 && (
         <section className="booking-group now">
-          <h4>⚡ Book now</h4>
+          <h4>⚡ Priority stops</h4>
           <ul>{g.now.map((s) => <Row key={s.id} stop={s} onSelect={onSelect} />)}</ul>
         </section>
       )}
@@ -90,7 +89,7 @@ export function BookingsView({ stops, onSelect }: { stops: Stop[]; onSelect: (id
                 <span className="small">Ref: {s.bookingRef || <span className="muted">not in public data</span>}</span>
               </span>
             </button>
-            {s.bookingUrl && <div className="booking-link-row"><BookLink stop={s} /></div>}
+            {s.bookingUrl && <div className="booking-link-row"><BookingActions stop={s} /></div>}
           </li>
         ))}
       </ul>

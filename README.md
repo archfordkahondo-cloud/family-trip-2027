@@ -113,12 +113,12 @@ Four stops come with an official booking page built in, so they show a "Book ↗
 
 | Stop | Page | What the page says |
 |---|---|---|
-| Lucky Bay (Cape Le Grand NP) | WA Parks: Lucky Bay Campground, booked through Park Stay WA | Bookings essential, up to 180 days (about six months) before arrival, one campsite per booking |
+| Lucky Bay (Cape Le Grand NP) | WA Parks: Lucky Bay Campground, booked through Park Stay WA | Check existing confirmation. |
 | Cape Range NP | WA Parks: Cape Range National Park, which lists each bookable campground and links to Park Stay WA | — |
 | Karijini (Dales campground) | WA Parks: Dales Campground, booked through Park Stay WA | Bookings essential, up to 180 days (about six months) before arrival, one campsite per booking |
-| Wilpena Pound | wilpenapound.com.au, which now opens the Discovery Parks Wilpena Pound page | — |
+| Wilpena Pound | Discovery Parks Wilpena Pound | Dates pass through from the itinerary. Check guest numbers with the operator. |
 
-Nothing else is filled in, because a page was only added once it could be opened and checked. Many stops have no single obvious park, and RAC Monkey Mia, Eighty Mile Beach and the Rottnest Island site didn't load for the check. For those, paste your chosen park's link into `booking_url`. The links say where to book, not that anything is booked or open for booking. The built-in list is in `src/lib/bookingLinks.ts`. A link only attaches when both the stop `id` and the place name still match.
+Unlinked “To book” stops show a Google Maps search for caravan parks by place and state. This does not select a park. Add your own link in `booking_url` to replace a search or a built-in choice. A Sheet link is used as supplied, without adding dates or backup links. The links say where to book, not that anything is booked or open for booking. The built-in list is in `src/lib/bookingLinks.ts`. A link only attaches when both the stop `id` and the place name still match.
 
 ### Day trips
 
