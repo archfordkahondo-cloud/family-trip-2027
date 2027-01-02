@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { formatRange, plural } from '../lib/dates';
 import { regionRuns } from '../lib/regions';
 import type { Stop } from '../lib/types';
+import { BookLink } from './StopCard';
 import { MustSee, StatusBadge } from './StatusBadge';
 
 export interface Filters {
@@ -72,7 +73,7 @@ export function StopList({ stops, filters, setFilters, selectedId, currentId, on
           </h3>
           <ul>
             {g.stops.map((s) => (
-              <li key={s.id}>
+              <li key={s.id} className="stop-choice">
                 <button
                   data-id={s.id}
                   className={`stop-row${selectedId === s.id ? ' selected' : ''}${currentId === s.id ? ' current' : ''}`}
@@ -97,6 +98,7 @@ export function StopList({ stops, filters, setFilters, selectedId, currentId, on
                   </span>
                   <StatusBadge stop={s} />
                 </button>
+                {s.bookingUrl && !s.isHome && <BookLink stop={s} compact />}
               </li>
             ))}
           </ul>

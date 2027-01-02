@@ -462,14 +462,31 @@ describe('booking links', () => {
     expect(byId('albany').bookingName).toMatch(/Emu Beach.*ensuite/);
     expect(byId('albany').bookingBackup?.name).toMatch(/powered/);
     expect(byId('coral-bay').stayKind).toBe('Check');
-    expect(byId('karijini-dales').bookingUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/dales-campground');
+    expect(byId('karijini-dales').parkInfoUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/dales-campground');
+    expect(byId('karijini-dales').bookingUrl).toBe('https://parkstay.dbca.wa.gov.au/search-availability/information/?campground_id=139');
     expect(byId('karijini-dales').bookingNote).toMatch(/180 days/);
-    expect(byId('cape-range-np').bookingUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/osprey-bay-campground');
-    expect(byId('cape-range-np').bookingBackup?.url).toBe('https://exploreparks.dbca.wa.gov.au/site/mesa-campground');
+    expect(byId('cape-range-np').parkInfoUrl).toBe('https://exploreparks.dbca.wa.gov.au/site/osprey-bay-campground');
+    expect(byId('cape-range-np').bookingUrl).toBe('https://parkstay.dbca.wa.gov.au/search-availability/information/?campground_id=33');
+    expect(byId('cape-range-np').bookingBackup?.url).toBe('https://parkstay.dbca.wa.gov.au/search-availability/information/?campground_id=22');
     const override = parseTripCsv('id,order,region,place,start_date,end_date,lat,lng,status,booking_url\ncape-range-np,1,Coral Coast,Cape Range NP,2027-07-20,2027-07-27,-22,114,To book,https://example.org/own').stops[0];
     expect(override.bookingUrl).toBe('https://example.org/own');
     expect(override.bookingBackup).toBeUndefined();
+    expect(override.parkInfoUrl).toBeUndefined();
     expect(byId('perth').bookingName).toMatch(/Karrinyup/);
+  });
+
+  it('routes to reservation forms without losing alternative contact methods', () => {
+    expect(byId('albany').bookingUrl).toBe('https://bookingsau.newbook.cloud/big4emubeach/index.php');
+    expect(byId('albany').bookingPhone).toBe('08 9844 1147');
+    expect(byId('albany').parkInfoUrl).toContain('ensuite-sites');
+    expect(byId('mildura').bookingUrl).toContain('/586/1/');
+    expect(byId('coral-bay').callFirst).toBe(true);
+    expect(byId('coral-bay').bookingUrl).toContain('/book-now/');
+    for (const s of stops) {
+      if (s.bookingPhone) expect(s.bookingPhone.replace(/ /g, '')).toMatch(/^\d{10}$/);
+      if (s.callFirst) expect(s.bookingPhone).toBeTruthy();
+      if (s.parkInfoUrl) expect(new URL(s.parkInfoUrl).protocol).toBe('https:');
+    }
   });
 
   it('removes suggestions after booking or overriding them and flags overlong stays', () => {

@@ -135,17 +135,23 @@ async function waitClosingPhotos(page, ms, until) {
     check('bookings: Wilpena uses itinerary dates', (await page.locator('.booking-row:has-text("Wilpena") a.book-link').getAttribute('href')).includes('arrive=2027-05-05&depart=2027-05-10'));
     const cape = page.locator('.booking-row:has-text("Cape Range")');
     check('bookings: Cape Range primary and alternate are distinct',
-      (await cape.locator('a.book-link').getAttribute('href')).endsWith('/osprey-bay-campground') &&
-      (await cape.locator('a.backup').getAttribute('href')).endsWith('/mesa-campground'));
+      (await cape.locator('a.book-link').getAttribute('href')).endsWith('campground_id=33') &&
+      (await cape.locator('a.backup').getAttribute('href')).endsWith('campground_id=22'));
     const dales = page.locator('.booking-row:has-text("Karijini") a.book-link');
-    check('bookings: Dales link opens WA Parks in a new tab',
-      (await dales.getAttribute('href')) === 'https://exploreparks.dbca.wa.gov.au/site/dales-campground'
-      && (await dales.getAttribute('target')) === '_blank' && /noopener/.test(await dales.getAttribute('rel')));
+    check('bookings: Dales opens the correct Park Stay form in the same tab',
+      (await dales.getAttribute('href')).endsWith('campground_id=139') && !await dales.getAttribute('target'));
+    check('bookings: links work without a second window', await page.locator('.bookings-view a[target="_blank"]').count() === 0);
+    const albanyRow = page.locator('.booking-row[data-stop="albany"]');
+    const reservationUrl = 'https://bookingsau.newbook.cloud/big4emubeach/index.php';
+    for (const selector of ['a.booking-btn', 'a.park-name', 'a.book-link']) {
+      check('Albany opens the form from ' + selector, (await albanyRow.locator(selector).getAttribute('href')) === reservationUrl);
+    }
+    check('Albany has a phone fallback', await albanyRow.locator('a[href="tel:0898441147"]').count() === 1);
     check('bookings: Lucky Bay (booked) says Booking page', /Booking page/.test(await page.locator('.booked-list a.book-link').first().textContent()));
     check('bookings: no horizontal overflow on phone', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.locator('.booking-row:has-text("Karijini")').scrollIntoViewIfNeeded();
     await shot(page, '04-phone-bookings');
-    await page.locator('.booking-row:has-text("Karijini") .booking-btn').click();
+    await page.locator('.booking-row:has-text("Karijini") .trip-details').click();
     await page.waitForTimeout(400);
     check('stop card: Where to book row with 180-day note',
       await page.locator('.facts dt:has-text("Where to book")').first().isVisible()
