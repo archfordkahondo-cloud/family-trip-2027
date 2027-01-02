@@ -271,10 +271,10 @@ export default function App() {
           <p>Connect to the internet and press Refresh. The app saves the data on this device for offline use.</p>
         </main>
       ) : (
-        <main className="layout">
+        <main className={tab === 'bookings' ? 'layout booking-layout' : 'layout'}>
           <MapView stops={stops} selectedId={selectedId} currentId={currentId} onSelect={select} online={online} />
           {selected && (
-            <div className="card-dock">
+            <div key={selected.id} className="card-dock">
               <StopCard
                 stop={selected}
                 isCurrent={selected.id === currentId}
@@ -297,7 +297,10 @@ export default function App() {
                   ['stats', 'Stats'],
                 ] as [Tab, string][]
               ).map(([k, label]) => (
-                <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? ' active' : ''}`} onClick={() => setTab(k)}>
+                <button key={k} role="tab" aria-selected={tab === k} className={`tab${tab === k ? ' active' : ''}`} onClick={() => {
+                  if (k === 'bookings') setSelectedId(null);
+                  setTab(k);
+                }}>
                   {label}
                 </button>
               ))}

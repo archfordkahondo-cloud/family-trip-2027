@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { parkSearch } from '../lib/bookingLinks';
 import { deviceTimeLabel, parseReminder, reminderState } from '../lib/bookings';
 import { formatRange, plural } from '../lib/dates';
@@ -25,57 +26,81 @@ export function StopBadges({ stop, isCurrent = false }: { stop: Stop; isCurrent?
   );
 }
 
-/** Opens the stop's booking page in a new tab. Renders nothing without a link. */
-export function BookLink({ stop, compact = false }: { stop: Stop; compact?: boolean }) {
-  if (!stop.bookingUrl) return null;
+function phoneUrl(phone: string) {
+  return 'tel:' + phone.replace(/\s/g, '');
+}
+
+export function bookingAction(stop: Stop) {
+  if (stop.callFirst && stop.bookingPhone) return { href: phoneUrl(stop.bookingPhone), label: 'Call to book' };
   const label = stop.status === 'Booked' ? 'Booking page'
     : stop.stayKind === 'Free' ? 'Camp info'
     : stop.stayKind === 'Arrival' ? 'Arrival info'
-    : stop.stayKind === 'Check' ? 'Enquire'
-    : stop.stayKind ? 'View site' : 'Book';
-  let host = '';
-  try { host = new URL(stop.bookingUrl).hostname.replace(/^www\./, ''); } catch { /* shown without host */ }
+    : stop.id === 'blackall' && stop.stayKind === 'Value' ? 'Permit info'
+    : stop.stayKind === 'Check' ? 'Enquire' : 'Book now';
+  return { href: stop.bookingUrl, label };
+}
+
+/** Ordinary same-tab links also work in mobile browsers without popup support. */
+export function BookLink({ stop, compact = false }: { stop: Stop; compact?: boolean }) {
+  if (!stop.bookingUrl) return null;
+  const { href, label } = bookingAction(stop);
   return (
-    <a
-      className={compact ? 'book-link book-link-compact' : 'book-link'}
-      href={stop.bookingUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`${label} for ${stop.place} (opens ${host || 'website'} in a new tab)`}
-    >
-      {label} ↗{!compact && host && <span className="book-host"> {host}</span>}
+    <a className={compact ? 'book-link book-link-compact' : 'book-link'} href={href}
+      rel="noreferrer" aria-label={label + ' for ' + stop.place + (stop.bookingName ? ' · ' + stop.bookingName : '')}>
+      {label}{!compact && stop.callFirst && ' · ' + stop.bookingPhone} <span aria-hidden="true">→</span>
     </a>
   );
 }
 
-/** Keep the map search visually separate from an actual park link. */
+function CopyLink({ url }: { url: string }) {
+  const [state, setState] = useState<'ready' | 'copied' | 'manual'>('ready');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setState('copied');
+      window.setTimeout(() => setState('ready'), 2500);
+    } catch {
+      setState('manual');
+    }
+  }
+  return (
+    <>
+      <button type="button" className="stay-tool" onClick={copy} aria-live="polite">
+        {state === 'copied' ? 'Link copied' : 'Copy link'}
+      </button>
+      {state === 'manual' && <label className="manual-url">Press and hold to copy the link
+        <input readOnly value={url} onFocus={e => e.currentTarget.select()} />
+      </label>}
+    </>
+  );
+}
+
 export function BookingActions({ stop }: { stop: Stop }) {
   if (!stop.bookingUrl) {
     if (stop.status !== 'To book' || stop.isHome) return null;
-    return (
-      <div className="park-actions">
-        <span className="fine">Park to choose</span>
-        <a className="park-search" href={parkSearch(stop.place, stop.state)} target="_blank" rel="noopener noreferrer"
-          aria-label={`Find caravan parks in ${stop.place} on Google Maps (new tab)`}>Find parks ↗</a>
-      </div>
-    );
+    return <div className="park-actions">
+      <a className="park-search" href={parkSearch(stop.place, stop.state)} rel="noreferrer">Find parks →</a>
+    </div>;
   }
   const backup = stop.status === 'Booked' ? undefined : stop.bookingBackup;
   const kind = stop.stayKind;
+  const { href } = bookingAction(stop);
   const labels = { Free: 'Free if eligible', Value: 'Low cost', Check: 'Check first', Arrival: 'On arrival', Park: 'Suggested park' };
   return (
     <div className="park-actions">
       {kind && <span className={'stay-type stay-' + kind}>{labels[kind]}</span>}
-      {stop.bookingName && <strong className="park-name">{stop.bookingName}</strong>}
-      <BookLink stop={stop} compact={!!stop.bookingName} />
-      {stop.bookingNote && <div className="fine park-note">
-        {stop.bookingNote.split(/(0\d \d{4} \d{4}|04\d{2} \d{3} \d{3})/).map((part, i) =>
-          i % 2 ? <a key={i} href={'tel:' + part.replace(/ /g, '')}>{part}</a> : part)}
-        {stop.stayRules && <> <a href={stop.stayRules.url} target="_blank" rel="noopener noreferrer">{stop.stayRules.name} ↗</a></>}
-      </div>}
-      {backup && <a className="park-search backup" href={backup.url} target="_blank" rel="noopener noreferrer">
-        Backup · {backup.name} ↗
-      </a>}
+      {stop.bookingName && <a className="park-name" href={href} rel="noreferrer">{stop.bookingName}</a>}
+      {kind === 'Check' && <div className="fine park-note">{stop.bookingNote}</div>}
+      <BookLink stop={stop} />
+      <div className="stay-tools">
+        {stop.bookingPhone && !stop.callFirst && <a className="stay-tool" href={phoneUrl(stop.bookingPhone)}>Call {stop.bookingPhone}</a>}
+        {stop.callFirst && <a className="stay-tool" href={stop.bookingUrl} rel="noreferrer">{stop.parkInfoUrl ? 'Book online' : 'Park website'}</a>}
+        {stop.parkInfoUrl && <a className="stay-tool" href={stop.parkInfoUrl} rel="noreferrer">Park info</a>}
+        <CopyLink key={stop.bookingUrl} url={stop.bookingUrl} />
+      </div>
+      {kind !== 'Check' && stop.bookingNote && <div className="fine park-note">{stop.bookingNote}</div>}
+      {stop.stayRules && <a className="stay-tool" href={stop.stayRules.url} rel="noreferrer">{stop.stayRules.name} →</a>}
+      {backup && <a className="park-search backup" href={backup.url} rel="noreferrer">Backup · {backup.name} →</a>}
     </div>
   );
 }
@@ -172,6 +197,7 @@ export function StopCard({
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close details">✕</button>
       </header>
+      {stop.bookingUrl && <div className="card-book"><BookLink stop={stop} /></div>}
       {gallery && onOpenGallery && (
         <PhotoCover gallery={gallery} label={stop.place} onOpen={() => onOpenGallery(gallery, stop.place, formatRange(stop.startDay, stop.endDay))} />
       )}

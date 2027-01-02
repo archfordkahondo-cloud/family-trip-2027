@@ -501,3 +501,45 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
 .park-actions .park-note { line-height: 1.5; font-size: .85rem; }
 .park-note a { color: var(--ocean); font-weight: 700; }
 .park-actions .backup { white-space: normal; text-align: center; }
+
+/* Same-tab booking links, with distinct trip controls and tap targets. */
+.booking-btn { text-decoration: none; color: var(--ink); font-size: 1rem; }
+.booking-main { flex: 1; overflow-wrap: anywhere; }
+.booking-side { max-width: 45%; font-size: .88rem; overflow-wrap: anywhere; }
+.booking-link-row { padding-bottom: .45rem; }
+.park-actions .park-name { flex-basis: 100%; color: var(--ink); font-weight: 700; text-decoration: none; }
+.park-actions .book-link, .card-book .book-link, .stop-choice .book-link {
+  display: flex; justify-content: center; align-items: center; gap: .45rem;
+  min-height: 48px; background: #994018; color: white; font-size: 1rem;
+  text-align: center; line-height: 1.25; border-radius: 9px; padding: .6rem;
+  touch-action: manipulation;
+}
+.park-actions .book-link { flex-basis: 100%; }
+.card-book { margin: .5rem 0; }
+.stay-tools { display: flex; flex-wrap: wrap; gap: .35rem; flex-basis: 100%; }
+.stay-tool {
+  display: inline-flex; justify-content: center; align-items: center; min-height: 44px;
+  background: transparent; color: #21516b; border: 1px solid #b6cbd2; border-radius: 8px;
+  text-decoration: none; font-size: .84rem; font-weight: 600; padding: .35rem .55rem;
+  touch-action: manipulation; max-width: 100%; overflow-wrap: anywhere;
+}
+.stay-tools .stay-tool { flex: 1 0 auto; }
+.stay-tool:hover, .park-actions .park-name:hover, a.booking-btn:hover .stop-name { text-decoration: underline; }
+.trip-details { border: 0; text-decoration: underline; text-align: left; }
+.manual-url, .manual-url input { width: 100%; min-width: 0; font-size: 1rem; }
+.manual-url input { min-height: 44px; }
+.stop-choice { display: flex; gap: .35rem; margin-bottom: .45rem; }
+.stop-choice .stop-row { min-width: 0; margin: 0; flex: 1; }
+.stop-choice .book-link { width: 6.5rem; padding: .35rem; font-size: .85rem; }
+.stop-choice .stop-main { overflow-wrap: anywhere; }
+@media (max-width: 899px) {
+  .booking-layout .side { order: -1; }
+  .booking-layout .map-wrap { margin-top: 1rem; }
+}
+@media (max-width: 520px) {
+  .stop-choice .stop-row { flex-wrap: wrap; gap: .3rem; }
+  .stop-choice .stop-main { flex-basis: calc(100% - 2.6rem); }
+  .stop-choice .book-link { width: 5.4rem; gap: .15rem; }
+  .stop-choice .book-link span { display: none; }
+  .stop-choice .stop-row > .badge { margin-left: 2rem; }
+}

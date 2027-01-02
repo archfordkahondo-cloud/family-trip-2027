@@ -4,26 +4,34 @@ import { formatRange, plural } from '../lib/dates';
 import type { Stop } from '../lib/types';
 import { MustSee, StatusBadge } from './StatusBadge';
 import { ReminderText } from './ReminderText';
-import { BookingActions } from './StopCard';
+import { BookingActions, bookingAction } from './StopCard';
 
 function Row({ stop, onSelect, extra }: { stop: Stop; onSelect: (id: string) => void; extra?: React.ReactNode }) {
   const r = parseReminder(stop.bookBy);
   const state = reminderState(r);
   const local = deviceTimeLabel(r);
+  const heading = (
+    <>
+      <span className="booking-main">
+        <span className="stop-name">{stop.index}. {stop.place} <MustSee stop={stop} /></span>
+        <span className="stop-sub">{formatRange(stop.startDay, stop.endDay)}{stop.nights > 0 && ` · ${plural(stop.nights, 'night')}`}</span>
+      </span>
+      <span className="booking-side">
+        {stop.bookBy ? <ReminderText reminder={r} state={state} /> : <span className="muted">{stop.status === 'Flexible' ? 'Flexible' : 'No reminder'}</span>}
+        {local && <span className="fine">This device: {local}</span>}
+        {extra}
+      </span>
+    </>
+  );
   return (
     <li data-stop={stop.id} className={`booking-row state-${state}`}>
-      <button className="booking-btn" onClick={() => onSelect(stop.id)}>
-        <span className="booking-main">
-          <span className="stop-name">{stop.index}. {stop.place} <MustSee stop={stop} /></span>
-          <span className="stop-sub">{formatRange(stop.startDay, stop.endDay)}{stop.nights > 0 && ` · ${plural(stop.nights, 'night')}`}</span>
-        </span>
-        <span className="booking-side">
-          {stop.bookBy ? <ReminderText reminder={r} state={state} /> : <span className="muted">{stop.status === 'Flexible' ? 'Flexible' : 'No reminder'}</span>}
-          {local && <span className="fine">This device: {local}</span>}
-          {extra}
-        </span>
-      </button>
-      <div className="booking-link-row"><BookingActions stop={stop} /></div>
+      {stop.bookingUrl
+        ? <a className="booking-btn" href={bookingAction(stop).href} rel="noreferrer">{heading}</a>
+        : <button className="booking-btn" onClick={() => onSelect(stop.id)}>{heading}</button>}
+      <div className="booking-link-row">
+        <BookingActions stop={stop} />
+        <button className="stay-tool trip-details" onClick={() => onSelect(stop.id)}>Trip details · {stop.place}</button>
+      </div>
     </li>
   );
 }
@@ -41,11 +49,11 @@ export function BookingsView({ stops, onSelect }: { stops: Stop[]; onSelect: (id
   return (
     <div className="bookings-view">
       {toBookCount > 0 && <div className="booking-overview">
-        <strong>{linked} of {toBookCount} with links</strong>
+        <strong>Book a stay</strong><span>{linked} of {toBookCount} with links</span>
         {linked < toBookCount && <span>{toBookCount - linked} without a link</span>}
       </div>}
-      <p className="fine">Tap a stop for details. Check dates, guests and full van lengths with the operator.
-        Suggestions do not confirm availability. AEST reminders use Queensland time.</p>
+      <p className="fine">Tap <strong>Book now</strong> to open the operator’s site. Check dates, guests and van length there.
+        If it won’t open, copy the link into your browser.</p>
       {groups.some(group => group.rows.length > 0) && <section className="stay-planner" aria-label="Stay options">
         <h3>Stay options</h3>
         <p className="fine">Check water and waste rules for both vans. Prices and access can change. Stops marked “To book” also appear in the reminder list.</p>

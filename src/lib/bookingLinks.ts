@@ -3,6 +3,10 @@
  * confirmation for any booking, including where the Sheet says Booked.
  */
 export interface BookingLink {
+  /** Reservation form linked by this park. Keep the original site as a fallback. */
+  reserveUrl?: string;
+  phone?: string;
+  callFirst?: boolean;
   kind?: 'Free' | 'Value' | 'Arrival' | 'Check' | 'Park';
   maxNights?: number;
   rules?: { name: string; url: string };
@@ -31,23 +35,26 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'cape-range-np',
+    reserveUrl: 'https://parkstay.dbca.wa.gov.au/search-availability/information/?campground_id=33',
     place: /cape range/i,
     name: 'Osprey Bay Campground',
     url: 'https://exploreparks.dbca.wa.gov.au/site/osprey-bay-campground',
-    backup: { name: 'Mesa Campground', url: 'https://exploreparks.dbca.wa.gov.au/site/mesa-campground' },
-    note: 'For 1–30 July 2027, bookings open 5 January 2027 at noon in Brisbane (10 am Perth). Both campgrounds are unpowered. Check site lengths, then use “Check availability and book”. Keep one Park Stay tab open.',
+    backup: { name: 'Mesa Campground', url: 'https://parkstay.dbca.wa.gov.au/search-availability/information/?campground_id=22' },
+    note: 'For 1–30 July 2027, bookings open 5 January 2027 at noon in Brisbane (10 am Perth). Both campgrounds are unpowered. Choose dates and check site lengths in Park Stay. Keep one Park Stay tab open.',
     checked: '2027-01-01',
   },
   {
     id: 'karijini-dales',
+    reserveUrl: 'https://parkstay.dbca.wa.gov.au/search-availability/information/?campground_id=139',
     place: /karijini|dales/i,
     name: 'WA Parks: Dales Campground, Karijini (Park Stay WA)',
     url: 'https://exploreparks.dbca.wa.gov.au/site/dales-campground',
-    note: 'Select “Check availability and book”. Book up to 180 days ahead, one campsite per booking. Use one Park Stay tab at a time.',
+    note: 'Choose dates in Park Stay. Book up to 180 days ahead, one campsite per booking. Use one Park Stay tab at a time.',
     checked: '2027-01-01',
   },
   {
     id: 'wilpena-pound',
+    phone: '1800 805 802',
     place: /wilpena/i,
     name: 'Wilpena Pound Resort (Discovery Parks)',
     url: 'https://www.discoveryholidayparks.com.au/caravan-parks/south-australia/flinders-ranges-and-outback/wilpena-pound',
@@ -57,6 +64,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'moree', place: /^Moree(?:$|\s*\()/i, kind: 'Value',
+    phone: '0428 205 098', callFirst: true,
     name: "Moree Showgrounds",
     url: 'https://visitmoreeplains.com.au/accommodation/moree/moree-showgrounds',
     backup: { name: "Gwydir Thermal Pools", url: 'https://www.gwydircarapark.com.au/' },
@@ -65,6 +73,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'orange', place: /^Orange(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookings12.rmscloud.com/Search/Index/89BD6CA390D90B8B/1/',
+    phone: '02 6393 8980',
     name: "Colour City Caravan Park",
     url: 'https://www.orange.nsw.gov.au/caravan-park/',
     backup: { name: "Macquarie Woods · free", url: 'https://www.nsw.gov.au/visiting-and-exploring-nsw/locations-and-attractions/macquarie-woods-recreation-area' },
@@ -81,6 +91,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'melbourne', place: /^Melbourne(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookings12.rmscloud.com/Search/Index/2444/1/',
+    phone: '1800 802 678',
     name: "BIG4 Melbourne · Coburg",
     url: 'https://www.melbournebig4.com.au/stay/caravan-camping/powered-sites/',
     note: "Choose a standard powered site for the school holidays. Check the full van length and allow for the drive to family visits.",
@@ -88,6 +100,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'echuca', place: /^Echuca(?:$|\s*\()/i, kind: 'Park',
+    phone: '03 5482 2157',
     name: "NRMA Echuca Holiday Park",
     url: 'https://www.big4.com.au/caravan-parks/vic/murray/nrma-echuca-holiday-park/accommodation/powered-site',
     note: "Request two powered sites near the amenities for the convoy meet-up. Confirm both before relying on adjacent sites.",
@@ -103,6 +116,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'mildura', place: /^Mildura(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookings8.rmscloud.com/Search/Index/586/1/',
+    phone: '03 5023 6879',
     name: "Apex RiverBeach Holiday Park",
     url: 'https://www.apexriverbeach.com.au/bookings',
     note: "Ask for two standard sites with access to showers after Nyah. Compare unpowered rates if both batteries are holding up.",
@@ -118,6 +133,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'barossa', place: /^Barossa(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 8562 1404',
     name: "BIG4 Barossa Tourist Park · Nuriootpa",
     url: 'https://barossatouristpark.com.au/accommodation/powered-sites/',
     backup: { name: "Greenock Centenary Park · enquire", url: 'https://www.light.sa.gov.au/discover/points-of-interest/greenock-centenary-park' },
@@ -133,6 +149,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'melrose', place: /^Melrose(?:$|\s*\()/i, kind: 'Value',
+    phone: '0401 002 658', callFirst: true,
     name: "Melrose Showground",
     url: 'https://rvfriendly.cmca.au/RVFriendly/ViewRVFriendly?placeuid=5bd71828-f838-4de7-a85c-e39ed61e0450',
     backup: { name: "Melrose Caravan Park", url: 'https://melrosecaravanpark.com.au/rates/' },
@@ -150,6 +167,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'port-lincoln-coffin-bay', place: /^Port Lincoln (?:&|and) Coffin Bay(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://www.portlincolntouristpark.com.au/book-now/',
     name: "Port Lincoln Tourist Park",
     url: 'https://www.portlincolntouristpark.com.au/accommodation/large-drive-through-concrete-powered-sites/',
     backup: { name: "Standard powered site", url: 'https://www.portlincolntouristpark.com.au/accommodation/powered-site/' },
@@ -158,6 +176,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'streaky-bay', place: /^Streaky Bay(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 7600 0020', callFirst: true,
     name: "Streaky Bay Islands Caravan Park",
     url: 'https://streakybay.com.au/business/streaky-bay-islands-caravan-park/',
     backup: { name: "Streaky Bay Foreshore", url: 'https://www.discoveryholidayparks.com.au/caravan-parks/south-australia/eyre-peninsula/streaky-bay/powered-sites' },
@@ -166,6 +185,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'ceduna', place: /^Ceduna(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookings8.rmscloud.com/Search/Index/2953/1/',
     name: "Ceduna Foreshore Caravan Park",
     url: 'https://cedunaforeshorecaravanpark.com.au/powered-sites/',
     note: "Book inland powered sites. Fill up with water and finish the laundry before the crossing.",
@@ -173,6 +193,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'nullarbor-roadhouse', place: /^Nullarbor Roadhouse(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://nullarborroadhouse.bookus.direct/',
     name: "Nullarbor Roadhouse",
     url: 'https://nullarborroadhouse.com.au/accommodation/',
     note: "Ask about two caravan bays and arrival cut-off. Showers and laundry are useful here. Allow time to arrive in daylight.",
@@ -187,6 +208,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'caiguna', place: /^Caiguna(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 9039 3459', callFirst: true,
     name: "Caiguna Roadhouse",
     url: 'https://golden-outback.com.au/caiguna/',
     note: "Call 08 9039 3459 for caravan bays and opening hours. Overnight caravan guests can refill water here.",
@@ -194,6 +216,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'norseman', place: /^Norseman(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookings.rms.com.au/obookings3/search/index/2990/47',
     name: "Gateway Caravan Park · Norseman",
     url: 'https://acclaimparks.com.au/locations/norseman/gateway-caravan-park/',
     rules: { name: 'Town RV rules', url: 'https://visitdundas.com.au/72-hour-rv-park.aspx' },
@@ -202,6 +225,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'esperance-1', place: /^Esperance(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookingsau.newbook.cloud/bathersparadise/index.php?place_booking=',
     name: "Bathers Paradise Caravan Park",
     url: 'https://www.bathersparadise.com.au/services',
     backup: { name: "Esperance Bay Holiday Park", url: 'https://summerstar.com.au/caravan-parks/esperance-bay/accommodation/powered-camping-site' },
@@ -210,6 +234,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'esperance-2', place: /^Esperance(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookingsau.newbook.cloud/bathersparadise/index.php?place_booking=',
     name: "Bathers Paradise Caravan Park",
     url: 'https://www.bathersparadise.com.au/services',
     backup: { name: "Esperance Bay Holiday Park", url: 'https://summerstar.com.au/caravan-parks/esperance-bay/accommodation/powered-camping-site' },
@@ -227,6 +252,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'albany', place: /^Albany(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookingsau.newbook.cloud/big4emubeach/index.php',
+    phone: '08 9844 1147',
     name: "BIG4 Emu Beach · ensuite",
     url: 'https://www.big4emubeach.com.au/caravan-and-camping/ensuite-sites/',
     backup: { name: "Emu Beach · powered", url: 'https://www.big4emubeach.com.au/caravan-and-camping/powered-sites/' },
@@ -235,6 +262,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'denmark', place: /^Denmark(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 9848 1262', callFirst: true,
     name: "Denmark Rivermouth Caravan Park",
     url: 'https://denmarkrivermouthcaravanpark.com.au/',
     backup: { name: "Parry Beach · height limit", url: 'https://www.denmark.wa.gov.au/our-community/facilities/parry-beach-campground.aspx' },
@@ -243,6 +271,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'walpole', place: /^Walpole(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookings12.rmscloud.com/Search/Index/596/1/',
+    phone: '08 9840 1026',
     name: "Coalmine Beach Holiday Park",
     url: 'https://coalminebeach.com.au/portfolio-items/powered-caravan-sites/',
     note: "Choose a powered caravan site near the amenities. Ask for open sky if working under the trees.",
@@ -250,6 +280,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'pemberton', place: /^Pemberton(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://pembertoncaravanpark.campmanager.com/Check-Availability/',
     name: "Pemberton Caravan Park",
     url: 'https://www.pembertoncaravanpark.com.au/accommodation',
     backup: { name: "Big Brook Arboretum", url: 'https://exploreparks.dbca.wa.gov.au/site/big-brook-arboretum-campground' },
@@ -266,6 +297,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'perth', place: /^Perth(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://www.kwr.net.au/book-online/',
+    phone: '08 9447 6665',
     name: "Karrinyup Waters Resort",
     url: 'https://www.kwr.net.au/nb_accommodation/powered-site-caravan/',
     note: "Ask for a weekly rate plus the remaining nights. Choose the caravan category. The resort does not pre-allocate specific pitches.",
@@ -273,6 +306,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'cervantes', place: /^Cervantes(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://parksandresorts.rac.com.au/cervantes/book-now/',
+    phone: '08 9652 7060',
     name: "RAC Cervantes Holiday Park",
     url: 'https://parksandresorts.rac.com.au/cervantes/accommodation/powered-gravel-site/',
     note: "Try standard firm-ground powered sites. Check the holiday minimum for two nights. Book each van separately, then request nearby sites.",
@@ -288,6 +323,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'kalbarri', place: /^Kalbarri(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://kalbarritudor.com.au/book-now/',
+    phone: '08 9937 1077',
     name: "Kalbarri Tudor Holiday Park",
     url: 'https://kalbarritudor.com.au/accommodation/caravan-campsites/powered-rv-sites/',
     note: "Choose standard powered sites. Ask for a pitch with a clear view of the sky for work and check the holiday minimum.",
@@ -295,6 +332,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'monkey-mia', place: /^Monkey Mia(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://parksandresorts.rac.com.au/monkey-mia/book-now/',
+    phone: '08 9948 1320',
     name: "RAC Monkey Mia Dolphin Resort",
     url: 'https://parksandresorts.rac.com.au/monkey-mia/accommodation/powered-site/',
     note: "Standard powered sites are a short walk to the beach. Allow for reserve entry and pack screw-in pegs for the hard ground.",
@@ -302,6 +341,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'carnarvon', place: /^Carnarvon(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookingsau.newbook.cloud/coralcoasttp/index.php',
+    phone: '08 9941 1438',
     name: "Coral Coast Tourist Park · Carnarvon",
     url: 'https://coralcoastpark.com/powered--unpowered-sites',
     note: "Check an unpowered rate with water and sullage for the overnight stop. Confirm the full rig lengths when calling.",
@@ -309,6 +350,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'coral-bay', place: /^Coral Bay(?:$|\s*\()/i, kind: 'Check',
+    reserveUrl: 'https://peoplesparkcoralbay.com.au/book-now/',
+    phone: '08 9942 5933', callFirst: true,
     name: "Peoples Park · Pioneer sites",
     url: 'https://peoplesparkcoralbay.com.au/accommodation/caravan-campsites/pioneer-caravan-and-camping/',
     backup: { name: "Warroora Homestead", url: 'https://www.warroora.com/stay/homestead-campground.html' },
@@ -318,6 +361,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'exmouth', place: /^Exmouth(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://parksandresorts.rac.com.au/exmouth/book-now/',
+    phone: '08 9949 1101',
     name: "RAC Exmouth Cape Holiday Park",
     url: 'https://parksandresorts.rac.com.au/exmouth/accommodation/powered-site/',
     note: "Check the holiday minimum. Choose power, do laundry, fill water tanks and empty waste before the week in Cape Range.",
@@ -325,6 +370,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'nanutarra-roadhouse', place: /^Nanutarra Roadhouse(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookings8.rmscloud.com/Search/Index/16704/1/',
     name: "Nanutarra Roadhouse",
     url: 'https://www.nanutarra.com.au/accommodation/',
     note: "After a week off-grid, choose a powered bay for water and charging. Unpowered bays include showers but no water connection.",
@@ -348,6 +394,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'eighty-mile-beach', place: /^Eighty Mile Beach(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 9176 5941',
     name: "Eighty Mile Beach Caravan Park",
     url: 'https://summerstar.com.au/caravan-parks/eighty-mile-beach/accommodation/powered-camping-site',
     backup: { name: "Unpowered sites", url: 'https://summerstar.com.au/caravan-parks/eighty-mile-beach/accommodation/unpowered-camping-site' },
@@ -356,6 +403,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'broome', place: /^Broome(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 9192 1776',
     name: "Broome Caravan Park",
     url: 'https://summerstar.com.au/caravan-parks/broome/accommodation/powered-camping-site',
     backup: { name: "Discovery Parks Broome", url: 'https://www.discoveryholidayparks.com.au/caravan-parks/western-australia/north-west/broome/powered-site' },
@@ -364,6 +412,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'derby', place: /^Derby(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 9193 1055',
     name: "Kimberley Entrance Caravan Park",
     url: 'https://kimberleyentrancecaravanparks.com/booking-form',
     note: "Use the enquiry form with both van sizes. Wait for confirmation and leave the vans here for the Gibb day trip.",
@@ -371,6 +420,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'fitzroy-crossing', place: /^Fitzroy Crossing(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 9191 5141',
     name: "Fitzroy River Lodge",
     url: 'https://www.fitzroyriverlodge.com.au/campground',
     note: "Book the campground online. Compare powered and unpowered sites. Both have access to the laundry and amenities.",
@@ -378,6 +428,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'halls-creek', place: /^Halls Creek(?:$|\s*\()/i, kind: 'Check',
+    phone: '08 9168 6101', callFirst: true,
     name: "Kimberley Hotel · powered bays",
     url: 'https://www.visitkununurra.com/plan/stay/halls-creek/kimberley-hotel-a-kimberley-accommodation-group-property',
     note: "Only five powered sites are listed. Call 08 9168 6101 to confirm two caravan bays and access for both rigs. Leave the vans here for the crater trip.",
@@ -385,6 +436,8 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'kununurra', place: /^Kununurra(?:$|\s*\()/i, kind: 'Park',
+    reserveUrl: 'https://bookings12.rmscloud.com/Search/Index/5037/1/',
+    phone: '08 9169 1995',
     name: "Ivanhoe Village Caravan Resort",
     url: 'https://ivanhoevillageresort.com/sites/',
     note: "Ask for a weekly rate plus extra nights on standard powered sites. Keep the vans here for the El Questro and Lake Argyle outings.",
@@ -406,6 +459,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'mataranka', place: /^Mataranka(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 8975 4838',
     name: "Bitter Springs Cabins & Camping",
     url: 'https://www.bitterspringscabins.com.au/caravan-park-campground.html',
     note: "Choose a powered pitch for the shared showers and laundry. Check in before heading to the springs.",
@@ -420,6 +474,7 @@ export const BOOKING_LINKS: BookingLink[] = [
   },
   {
     id: 'tennant-creek', place: /^Tennant Creek(?:$|\s*\()/i, kind: 'Park',
+    phone: '08 8962 2325', callFirst: true,
     name: "Tennant Creek Caravan Park",
     url: 'https://www.tennantcreekcaravanpark.com.au/accommodation-rates',
     note: "Ask for an easy-access powered site after the long tow. Confirm reception hours before leaving Daly Waters.",
@@ -493,6 +548,7 @@ export function safeBookingUrl(raw: string): string {
 
 /** Only send valid dates to providers that support this exact date format. */
 export function bookingPage(link: BookingLink, arrival: string, departure: string, nights: number): string {
+  if (link.reserveUrl) return link.reserveUrl;
   if (!link.includeDates || nights <= 0) return link.url;
   const url = new URL(link.url);
   url.searchParams.set('arrive', arrival);

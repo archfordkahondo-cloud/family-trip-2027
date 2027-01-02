@@ -31,6 +31,9 @@ export interface Stop {
   /** Where to book (Sheet booking_url, else a suggested place or information page); blank if none. */
   bookingUrl: string;
   bookingName: string;
+  parkInfoUrl?: string;
+  bookingPhone?: string;
+  callFirst?: boolean;
   stayKind?: BookingLink['kind'];
   stayRules?: BookingLink['rules'];
   bookingBackup?: { name: string; url: string };
